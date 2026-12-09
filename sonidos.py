@@ -75,9 +75,9 @@ def efectos():
         "salto": tono(300, 760, 0.2, "seno", 0.4),
         "tigre_carril": tono(150, 105, 0.09, "sierra", 0.22),
         "tigre_salto": tono(110, 260, 0.22, "sierra", 0.25),
-        "carga": tono(180, 420, 0.16, "sierra", 0.25),
+        "carga": juntar((0, rugido(0.35, 1.1)), (0, tono(90, 160, 0.3, "sierra", 0.3))),       # gruñido antes de lanzarse
         "fallo": suavizar(tono(1, 1, 0.16, "ruido", 0.8), 0.5),
-        "zarpazo": juntar((0, golpe), (0, tono(700, 120, 0.2, "sierra", 0.45))),
+        "zarpazo": juntar((0, rugido(0.6, 1.7)), (0, golpe), (0.02, suavizar(tono(1, 1, 0.12, "ruido", 1.2), 0.8))),   # rugido + zarpazo
         "choque": juntar((0, golpe), (0, tono(160, 60, 0.25, "cuadrada", 0.4))),
         "tigre_choque": juntar((0, golpe), (0.1, tono(500, 250, 0.2, "seno", 0.35)), (0.3, tono(420, 200, 0.25, "seno", 0.3))),
         "rugido": rugido(0.9, 1.5),
@@ -106,6 +106,19 @@ def efectos():
     }
 
 
+# Melodia en la escala pentatonica (la de la musica tradicional china), en corcheas. 0 = silencio
+LA4, DO5, RE5, MI5, SOL5, LA5, SOL4 = 440, 523, 587, 659, 784, 880, 392
+MELODIA = (MI5, 0, SOL5, MI5, RE5, 0, DO5, RE5,   MI5, 0, 0, 0, LA4, 0, DO5, 0,
+           RE5, 0, MI5, RE5, DO5, 0, LA4, SOL4,  LA4, 0, 0, 0, 0, 0, 0, 0,
+           LA5, 0, SOL5, MI5, SOL5, 0, MI5, RE5,  MI5, 0, RE5, DO5, RE5, 0, 0, 0,
+           DO5, 0, RE5, MI5, SOL5, 0, MI5, 0,    LA5, 0, 0, 0, SOL5, MI5, RE5, 0)
+
+
+def pulsada(f, fuerza=0.22):
+    """Cuerda pulsada, parecida al guzheng: ataque inmediato y se apaga rapido, con su octava."""
+    return juntar((0, tono(f, f, 0.45, "seno", fuerza, 0.002)), (0, tono(f * 2, f * 2, 0.2, "seno", fuerza * 0.35, 0.002)))
+
+
 def musica():
     """Tres capas del mismo largo. Cada tercio del camino enciende una mas."""
     negra = 60 / 150
@@ -115,12 +128,14 @@ def musica():
         for tiempo in range(4):
             t = (compas * 4 + tiempo) * negra
             base.append((t, tono(120, 45, 0.16, "seno", 0.55)))
-            base.append((t, tono(nota, nota, negra * 0.9, "sierra", 0.16)))
+            base.append((t, tono(nota, nota, negra * 0.9, "sierra", 0.14)))
             base.append((t + negra / 2, tono(1, 1, 0.04, "ruido", 0.12)))
-            for j, veces in enumerate((2, 3)):
-                melodia.append((t + j * negra / 2, tono(nota * veces * 2, nota * veces * 2, 0.17, "cuadrada", 0.1)))
-            alarma.append((t, tono(nota * 8, nota * 7.5, 0.12, "cuadrada", 0.08)))
-            alarma.append((t + negra / 2, suavizar(tono(1, 1, 0.12, "ruido", 0.5), 0.4)))
+            if tiempo in (0, 2):                    # tambor grave tipo taiko
+                alarma.append((t, tono(85, 38, 0.35, "seno", 0.9)))
+            alarma.append((t + negra / 2, tono(nota * 4, nota * 4, 0.08, "cuadrada", 0.06)))
+    for k, f in enumerate(MELODIA):
+        if f:
+            melodia.append((k * negra / 2, pulsada(f)))
     largo = int(len(bajo) * 4 * negra * HZ)
     return [a_sonido((juntar(*capa) + [0.0] * largo)[:largo]) for capa in (base, melodia, alarma)]
 

@@ -160,7 +160,7 @@ class Juego:
         p = self.partida
         p.actualizar(dt)
         if p.estado in ("intro", "carrera"):
-            capas = 1 + int(p.progreso() * 3)          # cada tercio del camino suma una capa
+            capas = 2 if p.progreso() < 0.5 else 3     # la melodia desde el inicio; los tambores desde la mitad
             self.sonidos.nivel_musica(capas)
         elif p.estado in ("duda", "torre"):            # en la torre la musica baja: queda el latido
             self.sonidos.nivel_musica(1 + (p.miradas == 0), 0.3)
