@@ -12,7 +12,6 @@ from sonidos import Sonidos
 
 RECORD = Path(__file__).parent / "record.txt"
 
-# Que letrero sale cuando pasa algo: dice quien y que consigue
 LETREROS = {
     "zarpazo": ("¡TE ALCANZÓ! -1 vida", c.NARANJA),
     "choque": ("¡CHOQUE! -1 vida", c.ROJO),
@@ -25,7 +24,6 @@ LETREROS = {
     "megafono": ("¡El tigre tiene el megáfono!", c.NARANJA),
     "susto": ("¡SUSTO! Espera a que deje de rugir", c.NARANJA),
 }
-# Chispas de colores: donde salen y de que color
 CHISPAS = {"corazon": c.ROJO, "escudo": c.AZUL, "mentira": c.AZUL, "quitado": c.NARANJA,
            "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA}
 TEMBLOR = {"choque": 14, "zarpazo": 20, "tigre_choque": 8, "voz": 12, "rugido": 16, "mirada": 10, "susto": 22}
@@ -33,7 +31,7 @@ LETRAS_POR_SEGUNDO = 45
 
 
 class Historia:
-    """Avanza la novela visual: escena, linea y cuantas letras ya se escribieron."""
+    """Estado de la novela visual: escena, linea y letras ya escritas."""
 
     def __init__(self):
         self.escena = self.linea = 0
@@ -43,8 +41,7 @@ class Historia:
         return ESCENAS[self.escena]["lineas"][self.linea][1]
 
     def siguiente(self):
-        """ESPACIO: si la linea se esta escribiendo, la completa; si no, pasa a la otra.
-        Devuelve True cuando ya no quedan lineas."""
+        """Completa la linea o pasa a la siguiente. True cuando se acaban."""
         if self.letras < len(self.texto()):
             self.letras = 999
             return False
@@ -59,7 +56,6 @@ class Historia:
         return int(self.letras) > antes and antes < len(self.texto())
 
     def grito(self):
-        """En las escenas donde alguien grita, suena el rugido al empezar."""
         return self.linea == 0 and self.letras == 0 and "grito" in ESCENAS[self.escena]
 
 
@@ -71,7 +67,7 @@ class Juego:
         self.escena = "titulo"          # titulo, elegir, historia, partida, pausa
         self.dos_jugadores = True
         self.partida = self.historia = None
-        self.vistos = set()             # potenciadores ya explicados: no se repite al reintentar
+        self.vistos = set()             # potenciadores ya explicados, persiste entre partidas
         self.t_final = 0.0              # segundos desde que termino la partida
         self.record = float(RECORD.read_text()) if RECORD.exists() else 0.0
         self.abierto = True
@@ -118,7 +114,7 @@ class Juego:
     def tecla_partida(self, k):
         p = self.partida
         if p.estado == "victoria" and p.dos_jugadores and k == pygame.K_s:
-            self.sonidos.tocar("miau")                 # J2 era el gatito: puede maullar
+            self.sonidos.tocar("miau")
             self.dibujo.chispas(620, 640, c.NARANJA, 12, 300)
         if p.estado in ("victoria", "derrota"):
             if k == pygame.K_RETURN and self.t_final > (5.2 if p.estado == "victoria" else 1):
@@ -143,14 +139,10 @@ class Juego:
             p.saltar_tigre()
         elif p.dos_jugadores and k == pygame.K_s:
             p.atacar()
-        elif p.dos_jugadores and k == pygame.K_q:      # zarpazo en diagonal a la izquierda
+        elif p.dos_jugadores and k == pygame.K_q:
             p.atacar(-1)
-        elif p.dos_jugadores and k == pygame.K_e:      # zarpazo en diagonal a la derecha
+        elif p.dos_jugadores and k == pygame.K_e:
             p.atacar(1)
-
-    def soltar(self, k):
-        if k == pygame.K_SPACE and self.partida:
-            self.partida.voltear(False)
 
     def actualizar(self, dt):
         if self.escena == "historia":
@@ -164,9 +156,9 @@ class Juego:
         p = self.partida
         p.actualizar(dt)
         if p.estado in ("intro", "carrera"):
-            capas = 2 if p.progreso() < 0.5 else 3     # la melodia desde el inicio; los tambores desde la mitad
+            capas = 2 if p.progreso() < 0.5 else 3     # los tambores entran a la mitad
             self.sonidos.nivel_musica(capas)
-        elif p.estado in ("duda", "torre"):            # en la torre la musica baja: queda el latido
+        elif p.estado in ("duda", "torre"):
             self.sonidos.nivel_musica(1 + (p.miradas == 0), 0.3)
         if p.estado == "carrera" and p.ella.salto <= 0 and p.t >= self.proximo_paso:
             self.sonidos.tocar("paso", 0.5)
@@ -186,7 +178,7 @@ class Juego:
         if evento in CHISPAS:
             d.chispas(*d.pos_ella, CHISPAS[evento], 26 if evento in ("choque", "zarpazo") else 20)
         if evento == "voz":
-            d.grito = (("gorra", "audifonos", "abuelo")[self.partida.voces - 1], d.reloj)
+            d.grito = (("gorra", "audifonos", "abuelo")[self.partida.gritos - 1], d.reloj)
         if evento in LETREROS:
             self.letrero(*LETREROS[evento])
         elif evento == "victoria" and (not self.record or self.partida.t < self.record):
@@ -236,7 +228,7 @@ def main():
             elif evento.type == pygame.WINDOWFOCUSLOST and juego.escena == "partida":
                 juego.escena = "pausa"
             elif evento.type == pygame.KEYDOWN:
-                if evento.key == pygame.K_p:      # lejos de A, S, D, W
+                if evento.key == pygame.K_p:      # lejos de las teclas de J2
                     pygame.display.toggle_fullscreen()
                 else:
                     juego.tecla(evento.key)

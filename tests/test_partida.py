@@ -8,8 +8,9 @@ def en_carrera(**cambios):
     p.estado, p.t, p.proxima_fila, p.proximo_premio = "carrera", 20.0, 9999, 9999
     for nombre, valor in cambios.items():
         setattr(p, nombre, valor)
-    if "voces" not in cambios:      # las voces que ya habrian gritado en ese punto del camino
-        p.voces = sum(p.progreso() >= g for g in c.GRITOS)
+    p.gritos = sum(p.progreso() >= g for g in c.GRITOS)     # los que ya habrian gritado en ese punto
+    if "voces" not in cambios:
+        p.voces = p.gritos
     return p
 
 
@@ -133,7 +134,7 @@ def test_voltear_antes_de_la_torre_no_sirve():
 
 def test_tres_miradas_ganan():
     p = en_la_torre()
-    for _ in range(c.MIRADAS):
+    for _ in range(p.miradas_necesarias()):
         p.voltear()
         pasar(p, c.BLOQUEO_MIRADA + DT)
     assert p.estado == "victoria"
@@ -241,3 +242,18 @@ def test_cada_potenciador_se_explica_una_sola_vez():
     t = p.t
     pasar(p, 1.0)
     assert p.t == t          # el juego se detiene mientras explica
+
+
+def test_la_mentira_no_se_deshace_al_cuadro_siguiente():
+    p = en_carrera(recorrido=c.META * 0.6)
+    assert p.voces == 2
+    poner(p, "mentira")
+    pasar(p, 0.5)
+    assert p.voces == 1 and p.gritos == 2
+
+
+def test_en_la_torre_se_mira_una_vez_por_voz():
+    p = en_la_torre()
+    p.voces = 1
+    p.voltear()
+    assert p.estado == "victoria"

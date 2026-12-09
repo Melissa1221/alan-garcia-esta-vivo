@@ -1,9 +1,4 @@
-"""Las reglas del juego. No dibuja nada ni usa pygame, asi se puede probar sola.
-
-Jugador 1 (la corredora): esquiva obstaculos y llega a la torre. Ahi tiene que voltear.
-Jugador 2 (el tigre): corre detras, salta, choca igual que ella, y se lanza para alcanzarla.
-En el camino, tres personas gritan "¡tigre!" y el tigre crece: la frase hecha regla.
-"""
+"""Las reglas del juego. No usa pygame, asi se puede probar sola."""
 
 import random
 
@@ -13,7 +8,7 @@ CARRILES = (-1, 0, 1)
 
 
 class Cosa:
-    """Un obstaculo o un potenciador que viene por la pista."""
+    """Obstaculo o potenciador en la pista."""
 
     def __init__(self, tipo, carril):
         self.tipo, self.carril, self.z = tipo, carril, float(c.Z_APARECE)
@@ -21,13 +16,13 @@ class Cosa:
 
 
 class Corredor:
-    """Lo que comparten ella y el tigre: los dos cambian de carril y saltan igual."""
+    """Lo que comparten ella y el tigre."""
 
     def __init__(self):
         self.carril = 0
-        self.x = 0.0            # posicion dibujada, se desliza hacia el carril
+        self.x = 0.0            # posicion visible, se desliza hacia el carril
         self.salto = 0.0        # segundos que le quedan en el aire
-        self.descanso = 0.0     # segundos que faltan para poder saltar otra vez
+        self.descanso = 0.0     # segundos para poder saltar otra vez
 
     def mover(self, lado):
         antes, self.carril = self.carril, max(-1, min(1, self.carril + lado))
@@ -46,7 +41,7 @@ class Corredor:
         return cosa.carril == self.carril and not (cosa.tipo in c.BAJOS and self.en_el_aire())
 
     def alcanza(self, cosa):
-        """Agarrar perdona: tambien cuenta si todavia se esta deslizando hacia ese carril."""
+        """Agarrar perdona: cuenta tambien si aun se desliza hacia ese carril."""
         return cosa.carril == self.carril or abs(cosa.carril - self.x) < 0.45
 
     def actualizar(self, dt):
@@ -65,39 +60,37 @@ class Partida:
         self.estado = "intro"           # intro, carrera, entrando, duda, torre, victoria, derrota
         self.t = 0.0
         self.recorrido = 0.0            # cuanto avanzo hacia la torre
-        self.eventos = []               # lo que acaba de pasar: para efectos y sonido
+        self.eventos = []               # lo que acaba de pasar; main los consume para sonido y efectos
         self.cosas = []
         self.ella, self.tigre = Corredor(), Corredor()
         for reloj in self.RELOJES:
             setattr(self, reloj, 0.0)
         self.vidas = c.VIDAS
-        self.voces = 0                  # cuantas personas ya gritaron "¡tigre!" (0 a 3)
+        self.gritos = 0                 # personas que ya gritaron (0 a 3)
+        self.voces = 0                  # gritos que el tigre conserva: "¡es mentira!" le quita uno
         self.escudo = self.megafono = False
         self.carga = 0.0                # > 0 mientras el tigre se prepara para lanzarse
-        self.rugiendo = False           # el zarpazo de ahora cae en los 3 carriles
-        self.objetivo = 0               # carril donde va a caer el zarpazo
+        self.rugiendo = False           # este zarpazo cae en los 3 carriles
+        self.objetivo = 0               # carril donde caera el zarpazo
         self.recarga_total = 1.0
-        # En la torre
         self.miradas = self.sustos = 0
         self.bloqueo = self.aviso = self.rugido = 0.0
         self.t_torre = self.duda = self.t_mirada = self.entrada = 0.0
         self.proximo_rugido = 0.0
-        self.como_perdio = ""           # "vidas", "sustos" o "tiempo": cada derrota enseña algo distinto
+        self.como_perdio = ""           # "vidas", "sustos" o "tiempo"
         self.proxima_fila = c.FIN_INTRO
         self.ultima_fila = None
         self.premios = list(c.PRIMEROS_PREMIOS)
         self.proximo_premio = self.premios[0][0]
-        # Potenciadores ya explicados. Viene de afuera para no repetir la explicacion al reintentar
+        # Viene de afuera para no repetir la explicacion al reintentar
         self.vistos = set() if vistos is None else vistos
         self.presentando, self.t_presenta = None, 0.0
         self.hitstop = 0.0
-        self.golpes_por_tramo = [0] * 10   # para el resultado final: en que parte del camino le pegaron
+        self.golpes_por_tramo = [0] * 10   # golpes por decimo del camino, para la pantalla final
         self.ia_espera = 0.0
 
     def progreso(self):
         return min(1.0, self.recorrido / c.META)
-
-    # ---------- jugador 1 ----------
 
     def mover(self, lado):
         if self.estado == "carrera" and self.ella.mover(lado):
@@ -109,7 +102,7 @@ class Partida:
         if self.ella.saltar():
             self.eventos.append("salto")
         else:
-            self.buffer_salto = c.BUFFER_SALTO       # lo recuerda por si puede saltar en un instante
+            self.buffer_salto = c.BUFFER_SALTO       # buffer: se cumple apenas pueda saltar
 
     def voltear(self):
         """ESPACIO. En la carrera esta prohibido; en la torre cada toque es una mirada."""
@@ -117,7 +110,7 @@ class Partida:
             self.aviso_no_voltees = 0.9
             self.eventos.append("no_voltees")
         elif self.estado == "torre" and self.bloqueo <= 0:
-            if self.rugido > 0:                 # mirar justo cuando ruge: se asusta y vuelve a mirar al frente
+            if self.rugido > 0:                 # mirar mientras ruge: susto, pierde una mirada
                 self.miradas = max(0, self.miradas - 1)
                 self.sustos += 1
                 self.bloqueo, self.hitstop = c.BLOQUEO_MIRADA, c.HITSTOP
@@ -128,12 +121,10 @@ class Partida:
             self.miradas += 1
             self.bloqueo, self.t_mirada = c.BLOQUEO_MIRADA, self.t_torre
             self.eventos.append("mirada")
-            if self.miradas >= c.MIRADAS:
+            if self.miradas >= self.miradas_necesarias():
                 self._terminar("victoria")
-            elif self.miradas == 1:             # la primera mirada es gratis; desde ahi el tigre ruge
+            elif self.miradas == 1:             # desde la primera mirada el tigre puede rugir
                 self.proximo_rugido = self.t_torre + 0.6
-
-    # ---------- jugador 2 ----------
 
     def mover_tigre(self, lado):
         if self.estado == "carrera" and self.carga <= 0 and self.tigre.mover(lado):
@@ -147,11 +138,15 @@ class Partida:
         return (self.estado == "carrera" and self.t >= c.SIN_ZARPAZOS and self.recarga <= 0
                 and self.carga <= 0 and self.mareo <= 0 and self.tigre.salto <= 0)
 
+    def miradas_necesarias(self):
+        """Hay que mirar una vez por cada voz que el tigre conserva."""
+        return max(1, self.voces)
+
     def puede_rugir(self):
         return self.estado == "torre" and self.miradas >= 1 and self.aviso <= 0 and self.rugido <= 0 and self.recarga <= 0
 
     def rugir(self, aviso=c.AVISO_RUGIDO):
-        """En la torre el tigre ruge para que ella no se atreva a mirar. Antes inhala (aviso)."""
+        """En la torre: inhala (aviso) y luego ruge."""
         if not self.puede_rugir():
             return False
         self.aviso = aviso
@@ -159,7 +154,7 @@ class Partida:
         return True
 
     def atacar(self, lado=0):
-        """J2. S se lanza de frente; Q y E, en diagonal al carril de al lado. En la torre, ruge."""
+        """lado = 0 de frente, -1/1 en diagonal. En la torre, ruge."""
         if self.estado == "torre":
             return self.rugir(c.AVISO_RUGIDO_J2)
         if not self.puede_atacar():
@@ -170,8 +165,6 @@ class Partida:
         self.eventos.append("rugido" if self.rugiendo else "carga")
         return True
 
-    # ---------- el paso del tiempo ----------
-
     def velocidad(self):
         v = min(c.VELOCIDAD_MAX, c.VELOCIDAD + c.ACELERA * self.t)
         return v * 0.45 if self.freno > 0 else v
@@ -179,15 +172,15 @@ class Partida:
     def actualizar(self, dt):
         if self.estado in ("victoria", "derrota"):
             return
-        if self.hitstop > 0:                    # congelado breve que hace sentir el golpe
+        if self.hitstop > 0:                    # hitstop: congela unos cuadros para que el golpe se sienta
             self.hitstop -= dt
             return
-        if self.t_presenta > 0:                 # explicando un potenciador nuevo
+        if self.t_presenta > 0:
             self.t_presenta -= dt
             if self.t_presenta <= 0:
                 self.presentando = None
             return
-        if self.estado == "entrando":           # corre hasta la puerta y entra
+        if self.estado == "entrando":
             self.entrada -= dt
             self.recorrido += self.velocidad() * dt
             self.ella.actualizar(dt)
@@ -195,7 +188,7 @@ class Partida:
             if self.entrada <= 0:
                 self.estado, self.duda = "duda", c.DURA_DUDA
             return
-        if self.estado == "duda":               # todo se detiene: las tres voces vuelven a gritar
+        if self.estado == "duda":
             self.duda -= dt
             if self.duda <= 0:
                 self.estado = "torre"
@@ -233,28 +226,28 @@ class Partida:
         libres = [k for k, tipo in zip(CARRILES, fila) if tipo is None]
         if self.t >= self.proximo_premio and libres:
             self._poner_premio(libres)
-        # Dificultad invisible: si le quedan pocas vidas, las filas vienen un poco mas separadas
+        # Dificultad dinamica: con pocas vidas, las filas vienen mas separadas
         alivio = 0.15 * max(0, 3 - self.vidas)
         self.proxima_fila = self.t + max(c.CADA_FILA_MIN, c.CADA_FILA - 0.012 * self.t) + alivio
 
     def _poner_premio(self, libres):
-        """Primero se presentan de a uno (en orden); despues salen al azar."""
+        """Primero en el orden de PRIMEROS_PREMIOS; despues al azar."""
         if self.premios:
             tipo = self.premios.pop(0)[1]
-        else:           # con pocas vidas, el corazon sale mas seguido
+        else:           # con pocas vidas, el corazon pesa doble
             tipo = self.azar.choice(c.PREMIOS + ("corazon",) if self.vidas < 3 else c.PREMIOS)
         self.cosas.append(Cosa(tipo, self.azar.choice(libres)))
         self.proximo_premio = self.premios[0][0] if self.premios else self.t + c.CADA_PREMIO
 
     def _gritar(self):
-        """Al pasar cada punto del camino, una persona grita "¡tigre!" y el tigre crece."""
-        while self.voces < len(c.GRITOS) and self.progreso() >= c.GRITOS[self.voces]:
+        while self.gritos < len(c.GRITOS) and self.progreso() >= c.GRITOS[self.gritos]:
+            self.gritos += 1
             self.voces += 1
             self.hitstop = 0.35
             self.eventos.append("voz")
 
     def z_tigre(self):
-        """Mientras menos vidas le quedan a ella, mas cerca corre. Confundido, se atrasa."""
+        """Con menos vidas de ella, corre mas cerca; mareado, se atrasa."""
         cerca = 1 - self.vidas / c.VIDAS
         z = c.Z_TIGRE_LEJOS + (c.Z_TIGRE_CERCA - c.Z_TIGRE_LEJOS) * cerca
         return z - 1.0 * min(1.0, self.mareo * 2)
@@ -290,11 +283,11 @@ class Partida:
             self.vidas = min(c.VIDAS, self.vidas + 1)
         elif tipo == "escudo":
             self.escudo = True
-        elif tipo == "mentira":                 # alguien desmiente el rumor: el tigre se achica
+        elif tipo == "mentira":
             self.voces = max(0, self.voces - 1)
             self.mareo, self.carga = c.MENTIRA, 0.0
         else:
-            tipo = "quitado"                    # agarro lo del tigre: se lo quito
+            tipo = "quitado"                    # agarro el megafono del tigre
         self.eventos.append(tipo)
 
     def _toca_tigre(self, cosa):
@@ -308,7 +301,7 @@ class Partida:
     def _llegar_a_la_torre(self):
         self.cosas.clear()
         self.carga = self.mareo = self.recarga = 0.0
-        self.ella.carril, self.tigre.carril = 0, 1     # ella va a la puerta; el tigre se abre a un lado para que se la vea
+        self.ella.carril, self.tigre.carril = 0, 1     # el tigre se abre para no taparla
         self.ella.salto = self.tigre.salto = 0.0
         self.estado, self.entrada = "entrando", c.DURA_ENTRADA
         self.eventos.append("torre")
@@ -332,7 +325,6 @@ class Partida:
             self._perder("tiempo")
 
     def _golpear(self, como):
-        """Cada choque o zarpazo le quita una vida, salvo que tenga escudo."""
         if self.invulnerable > 0:
             return False
         self.invulnerable, self.hitstop = c.INVULNERABLE, c.HITSTOP
@@ -356,7 +348,7 @@ class Partida:
         if self.carga > 0:
             return
         self.golpe_visible = 0.25
-        # Saltar esquiva el zarpazo: asi siempre hay salida, aunque los otros carriles esten tapados
+        # Saltar esquiva el zarpazo: siempre hay salida aunque los otros carriles esten tapados
         en_su_carril = self.rugiendo or self.objetivo == self.ella.carril
         acerto = en_su_carril and not self.ella.en_el_aire() and self._golpear("zarpazo")
         recarga = max(0.6, c.RECARGA - c.RECARGA_POR_VOZ * self.voces)
@@ -373,8 +365,6 @@ class Partida:
         self.estado = como
         self.eventos.append(como)
 
-    # ---------- el tigre cuando juega una sola persona ----------
-
     def _tigre_automatico(self, dt):
         self.ia_espera -= dt
         if self.ia_espera > 0:
@@ -384,7 +374,7 @@ class Partida:
 
 
 def decidir_tigre(p):
-    """Lo mismo que piensa una persona: primero no chocar, luego el megafono, perseguirla y lanzarse."""
+    """IA del tigre: no chocar, luego el megafono, perseguirla y lanzarse."""
     yo = p.tigre.carril
     vienen = [x for x in p.cosas if x.z < p.velocidad() * 0.75]
     obstaculos = [x for x in vienen if x.tipo in c.OBSTACULOS]
