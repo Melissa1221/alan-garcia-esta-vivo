@@ -1,4 +1,4 @@
-"""Todos los sonidos se fabrican aqui con ondas: no hay archivos de audio de nadie."""
+"""Todos los sonidos se sintetizan aqui con ondas; no hay archivos de audio."""
 
 import math
 import random
@@ -16,11 +16,11 @@ def onda(fase, forma):
         return 1.0 if fase % 1 < 0.5 else -1.0
     if forma == "sierra":
         return 2 * (fase % 1) - 1
-    return random.uniform(-1, 1)        # ruido
+    return random.uniform(-1, 1)
 
 
 def tono(desde, hasta, dura, forma="seno", fuerza=0.5, ataque=0.005):
-    """Una nota que va de una frecuencia a otra y se apaga."""
+    """Barre de una frecuencia a otra y se apaga."""
     n, fase, muestras = int(dura * HZ), 0.0, []
     for i in range(n):
         k = i / n
@@ -30,7 +30,7 @@ def tono(desde, hasta, dura, forma="seno", fuerza=0.5, ataque=0.005):
 
 
 def suavizar(muestras, cuanto):
-    """Filtro pasa bajos: quita lo chillon. Sirve para rugidos y golpes."""
+    """Filtro pasa bajos."""
     salida, y = [], 0.0
     for x in muestras:
         y += (x - y) * cuanto
@@ -39,7 +39,7 @@ def suavizar(muestras, cuanto):
 
 
 def juntar(*capas):
-    """Mezcla capas (segundo en que empieza, muestras)."""
+    """Mezcla capas (segundo de inicio, muestras)."""
     largo = max(int(t * HZ) + len(m) for t, m in capas)
     mezcla = [0.0] * largo
     for t, m in capas:
@@ -54,7 +54,7 @@ def escala(notas, paso, dura=0.16, forma="cuadrada", fuerza=0.22):
 
 
 def cambiar_tono(muestras, factor):
-    """Leer las muestras mas rapido sube el tono; mas lento lo baja."""
+    """Leer las muestras mas rapido sube el tono; mas lento lo baja (y cambia la duracion)."""
     return [muestras[int(i * factor)] for i in range(int(len(muestras) / factor))]
 
 
@@ -75,9 +75,9 @@ def efectos():
         "salto": tono(300, 760, 0.2, "seno", 0.4),
         "tigre_carril": tono(150, 105, 0.09, "sierra", 0.22),
         "tigre_salto": tono(110, 260, 0.22, "sierra", 0.25),
-        "carga": juntar((0, rugido(0.35, 1.1)), (0, tono(90, 160, 0.3, "sierra", 0.3))),       # gruñido antes de lanzarse
+        "carga": juntar((0, rugido(0.35, 1.1)), (0, tono(90, 160, 0.3, "sierra", 0.3))),
         "fallo": suavizar(tono(1, 1, 0.16, "ruido", 0.8), 0.5),
-        "zarpazo": juntar((0, rugido(0.6, 1.7)), (0, golpe), (0.02, suavizar(tono(1, 1, 0.12, "ruido", 1.2), 0.8))),   # rugido + zarpazo
+        "zarpazo": juntar((0, rugido(0.6, 1.7)), (0, golpe), (0.02, suavizar(tono(1, 1, 0.12, "ruido", 1.2), 0.8))),
         "choque": juntar((0, golpe), (0, tono(160, 60, 0.25, "cuadrada", 0.4))),
         "tigre_choque": juntar((0, golpe), (0.1, tono(500, 250, 0.2, "seno", 0.35)), (0.3, tono(420, 200, 0.25, "seno", 0.3))),
         "rugido": rugido(0.9, 1.5),
@@ -98,15 +98,14 @@ def efectos():
         "miau": juntar((0, tono(620, 980, 0.22, "seno", 0.5, 0.04)), (0.2, tono(980, 560, 0.4, "seno", 0.5))),
         "letra": tono(700, 700, 0.025, "cuadrada", 0.08),
         "torre": escala((523, 659, 784), 0.1, 0.25, "seno", 0.4),
-        "duelo": escala((220, 220, 220, 330), 0.18, 0.22, "cuadrada", 0.28),
         "derrota": juntar((0, rugido(1.4, 1.4)), (0.2, escala((392, 330, 262, 196), 0.2, 0.35))),
-        # el rugido se apaga hacia lo grave, un silencio, el maullido y la celebracion
+        # rugido que baja de tono, silencio, maullido y celebracion
         "victoria": juntar((0, cambiar_tono(rugido(0.9, 1.4), 0.6)), (1.0, tono(620, 980, 0.22, "seno", 0.5, 0.04)), (1.2, tono(980, 560, 0.4, "seno", 0.5)),
                            (1.8, escala((523, 659, 784, 1047, 784, 1047, 1319), 0.11, 0.3))),
     }
 
 
-# Melodia en la escala pentatonica (la de la musica tradicional china), en corcheas. 0 = silencio
+# Melodia pentatonica en corcheas. 0 = silencio
 LA4, DO5, RE5, MI5, SOL5, LA5, SOL4 = 440, 523, 587, 659, 784, 880, 392
 MELODIA = (MI5, 0, SOL5, MI5, RE5, 0, DO5, RE5,   MI5, 0, 0, 0, LA4, 0, DO5, 0,
            RE5, 0, MI5, RE5, DO5, 0, LA4, SOL4,  LA4, 0, 0, 0, 0, 0, 0, 0,
@@ -115,12 +114,12 @@ MELODIA = (MI5, 0, SOL5, MI5, RE5, 0, DO5, RE5,   MI5, 0, 0, 0, LA4, 0, DO5, 0,
 
 
 def pulsada(f, fuerza=0.22):
-    """Cuerda pulsada, parecida al guzheng: ataque inmediato y se apaga rapido, con su octava."""
+    """Cuerda pulsada: ataque inmediato, se apaga rapido, con su octava."""
     return juntar((0, tono(f, f, 0.45, "seno", fuerza, 0.002)), (0, tono(f * 2, f * 2, 0.2, "seno", fuerza * 0.35, 0.002)))
 
 
 def musica():
-    """Tres capas del mismo largo. Cada tercio del camino enciende una mas."""
+    """Tres capas del mismo largo; nivel_musica decide cuantas suenan."""
     negra = 60 / 150
     bajo = (110, 110, 131, 98) * 2
     base, melodia, alarma = [], [], []
@@ -130,7 +129,7 @@ def musica():
             base.append((t, tono(120, 45, 0.16, "seno", 0.55)))
             base.append((t, tono(nota, nota, negra * 0.9, "sierra", 0.14)))
             base.append((t + negra / 2, tono(1, 1, 0.04, "ruido", 0.12)))
-            if tiempo in (0, 2):                    # tambor grave tipo taiko
+            if tiempo in (0, 2):
                 alarma.append((t, tono(85, 38, 0.35, "seno", 0.9)))
             alarma.append((t + negra / 2, tono(nota * 4, nota * 4, 0.08, "cuadrada", 0.06)))
     for k, f in enumerate(MELODIA):
@@ -143,13 +142,13 @@ def musica():
 class Sonidos:
     def __init__(self):
         self.activo = pygame.mixer.get_init() is not None
-        if not self.activo:                 # sin parlantes el juego sigue igual
+        if not self.activo:
             return
         pygame.mixer.set_num_channels(24)
         pygame.mixer.set_reserved(3)
         crudos = efectos()
         self.efectos = {nombre: a_sonido(m) for nombre, m in crudos.items()}
-        # Variar un poco el tono evita que lo repetido canse ("Juice it or lose it")
+        # Los sonidos frecuentes varian un poco de tono para no cansar
         self.variantes = {n: [a_sonido(cambiar_tono(crudos[n], f)) for f in (0.9, 1.0, 1.12)]
                           for n in ("carril", "salto", "paso", "tigre_carril", "letra")}
         self.capas = musica()
@@ -157,7 +156,7 @@ class Sonidos:
     def tocar(self, nombre, volumen=1.0):
         if self.activo and nombre in self.efectos:
             sonido = self.efectos[nombre]
-            if nombre in self.variantes:                # el mismo sonido con el tono un poco distinto
+            if nombre in self.variantes:
                 sonido = random.choice(self.variantes[nombre])
             canal = sonido.play()
             if canal:

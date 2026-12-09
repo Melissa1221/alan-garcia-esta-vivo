@@ -1,9 +1,8 @@
-"""La historia que se cuenta antes de jugar, como una novela visual.
+"""La historia antes de jugar, como novela visual.
 
-Cada escena tiene un fondo, los personajes que se ven (imagen, x, altura en pixeles),
-el tamano de la sombra del tigre (0 = no hay) y las lineas de dialogo (quien, texto).
-"quien" es la imagen del que habla: asi da saltitos mientras habla. "TU" es el personaje
-que eligio el jugador. Las personas que gritan no llevan nombre: es gente cualquiera.
+Cada escena: fondo, personajes (imagen, x, alto), tamano de la sombra del tigre
+(0 = no hay) y lineas (quien, texto). "quien" es la imagen del que habla, para
+animarla; "TU" es el personaje que eligio el jugador.
 """
 
 ESCENAS = (
@@ -43,6 +42,3 @@ ESCENAS = (
 # Solo los protagonistas llevan nombre en la caja de dialogo
 NOMBRES = {"TU": "TÚ", "rey": "REY", "ministro": "MINISTRO", "tigre_ruge": "TIGRE"}
 
-
-def lineas_totales():
-    return sum(len(e["lineas"]) for e in ESCENAS)
