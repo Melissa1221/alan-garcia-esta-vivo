@@ -1,0 +1,148 @@
+"""Todos los sonidos se fabrican aqui con ondas: no hay archivos de audio de nadie."""
+
+import math
+import random
+from array import array
+
+import pygame
+
+HZ = 22050
+
+
+def onda(fase, forma):
+    if forma == "seno":
+        return math.sin(fase * 2 * math.pi)
+    if forma == "cuadrada":
+        return 1.0 if fase % 1 < 0.5 else -1.0
+    if forma == "sierra":
+        return 2 * (fase % 1) - 1
+    return random.uniform(-1, 1)        # ruido
+
+
+def tono(desde, hasta, dura, forma="seno", fuerza=0.5, ataque=0.005):
+    """Una nota que va de una frecuencia a otra y se apaga."""
+    n, fase, muestras = int(dura * HZ), 0.0, []
+    for i in range(n):
+        k = i / n
+        fase += (desde + (hasta - desde) * k) / HZ
+        muestras.append(onda(fase, forma) * fuerza * (1 - k) ** 1.5 * min(1, i / (ataque * HZ)))
+    return muestras
+
+
+def suavizar(muestras, cuanto):
+    """Filtro pasa bajos: quita lo chillon. Sirve para rugidos y golpes."""
+    salida, y = [], 0.0
+    for x in muestras:
+        y += (x - y) * cuanto
+        salida.append(y)
+    return salida
+
+
+def juntar(*capas):
+    """Mezcla capas (segundo en que empieza, muestras)."""
+    largo = max(int(t * HZ) + len(m) for t, m in capas)
+    mezcla = [0.0] * largo
+    for t, m in capas:
+        inicio = int(t * HZ)
+        for i, x in enumerate(m):
+            mezcla[inicio + i] += x
+    return mezcla
+
+
+def escala(notas, paso, dura=0.16, forma="cuadrada", fuerza=0.22):
+    return juntar(*[(i * paso, tono(f, f, dura, forma, fuerza)) for i, f in enumerate(notas)])
+
+
+def a_sonido(muestras):
+    return pygame.mixer.Sound(buffer=array("h", [int(max(-1, min(1, x)) * 32000) for x in muestras]).tobytes())
+
+
+def rugido(dura, fuerza):
+    grave = tono(130, 55, dura, "sierra", 0.7, 0.05)
+    tiembla = [x * (0.65 + 0.35 * math.sin(i / HZ * 2 * math.pi * 28)) for i, x in enumerate(grave)]
+    return [x * fuerza for x in suavizar(juntar((0, tiembla), (0, tono(1, 1, dura, "ruido", 0.6, 0.05))), 0.16)]
+
+
+def efectos():
+    golpe = suavizar(tono(1, 1, 0.22, "ruido", 1.6), 0.25)
+    return {
+        "carril": tono(420, 620, 0.07, "seno", 0.28),
+        "salto": tono(300, 760, 0.2, "seno", 0.4),
+        "tigre_carril": tono(150, 105, 0.09, "sierra", 0.22),
+        "tigre_salto": tono(110, 260, 0.22, "sierra", 0.25),
+        "carga": tono(180, 420, 0.16, "sierra", 0.25),
+        "fallo": suavizar(tono(1, 1, 0.16, "ruido", 0.8), 0.5),
+        "zarpazo": juntar((0, golpe), (0, tono(700, 120, 0.2, "sierra", 0.45))),
+        "choque": juntar((0, golpe), (0, tono(160, 60, 0.25, "cuadrada", 0.4))),
+        "tigre_choque": juntar((0, golpe), (0.1, tono(500, 250, 0.2, "seno", 0.35)), (0.3, tono(420, 200, 0.25, "seno", 0.3))),
+        "prueba": escala((659, 880, 1319), 0.08, 0.28, "seno", 0.4),
+        "cafe": escala((523, 659, 784, 1047), 0.05),
+        "escudo": escala((392, 587), 0.09, 0.3, "seno", 0.4),
+        "corazon": escala((587, 740, 880), 0.09, 0.22, "seno", 0.4),
+        "escudo_roto": juntar((0, tono(1400, 500, 0.3, "cuadrada", 0.2)), (0, golpe)),
+        "garra": escala((220, 277, 330), 0.06, 0.16, "sierra", 0.28),
+        "megafono": escala((196, 196, 294), 0.09, 0.16, "sierra", 0.28),
+        "quitado": escala((784, 523), 0.09),
+        "rugido": rugido(0.9, 1.5),
+        "voz": juntar((0, rugido(1.2, 1.2)), (0, tono(880, 660, 0.25, "cuadrada", 0.2)), (0.28, tono(880, 660, 0.4, "cuadrada", 0.2))),
+        "no_voltees": juntar((0, tono(330, 320, 0.14, "cuadrada", 0.25)), (0.16, tono(220, 210, 0.25, "cuadrada", 0.25))),
+        "paso": suavizar(tono(1, 1, 0.05, "ruido", 0.35), 0.3),
+        "boton": tono(600, 800, 0.08, "seno", 0.35),
+        "duelo": escala((220, 220, 220, 330), 0.18, 0.22, "cuadrada", 0.28),
+        "derrota": juntar((0, rugido(1.4, 1.4)), (0.2, escala((392, 330, 262, 196), 0.2, 0.35))),
+        # silencio de un segundo, maullido y celebracion
+        "victoria": juntar((1.0, tono(620, 980, 0.22, "seno", 0.5, 0.04)), (1.2, tono(980, 560, 0.4, "seno", 0.5)),
+                           (1.8, escala((523, 659, 784, 1047, 784, 1047, 1319), 0.11, 0.3))),
+    }
+
+
+def musica():
+    """Tres capas del mismo largo. Cada voz que grita enciende una mas."""
+    negra = 60 / 150
+    bajo = (110, 110, 131, 98) * 2
+    base, melodia, alarma = [], [], []
+    for compas, nota in enumerate(bajo):
+        for tiempo in range(4):
+            t = (compas * 4 + tiempo) * negra
+            base.append((t, tono(120, 45, 0.16, "seno", 0.55)))
+            base.append((t, tono(nota, nota, negra * 0.9, "sierra", 0.16)))
+            base.append((t + negra / 2, tono(1, 1, 0.04, "ruido", 0.12)))
+            for j, veces in enumerate((2, 3)):
+                melodia.append((t + j * negra / 2, tono(nota * veces * 2, nota * veces * 2, 0.17, "cuadrada", 0.1)))
+            alarma.append((t, tono(nota * 8, nota * 7.5, 0.12, "cuadrada", 0.08)))
+            alarma.append((t + negra / 2, suavizar(tono(1, 1, 0.12, "ruido", 0.5), 0.4)))
+    largo = int(len(bajo) * 4 * negra * HZ)
+    return [a_sonido((juntar(*capa) + [0.0] * largo)[:largo]) for capa in (base, melodia, alarma)]
+
+
+class Sonidos:
+    def __init__(self):
+        self.activo = pygame.mixer.get_init() is not None
+        if not self.activo:                 # sin parlantes el juego sigue igual
+            return
+        pygame.mixer.set_num_channels(24)
+        pygame.mixer.set_reserved(3)
+        self.efectos = {nombre: a_sonido(m) for nombre, m in efectos().items()}
+        self.capas = musica()
+
+    def tocar(self, nombre, volumen=1.0):
+        if self.activo and nombre in self.efectos:
+            canal = self.efectos[nombre].play()
+            if canal:
+                canal.set_volume(volumen)
+
+    def empezar_musica(self):
+        if self.activo:
+            for i, capa in enumerate(self.capas):
+                pygame.mixer.Channel(i).play(capa, loops=-1)
+                pygame.mixer.Channel(i).set_volume(0)
+
+    def nivel_musica(self, voces, volumen=0.55):
+        if self.activo:
+            for i in range(3):
+                pygame.mixer.Channel(i).set_volume(volumen if voces > i else 0)
+
+    def parar_musica(self):
+        if self.activo:
+            for i in range(3):
+                pygame.mixer.Channel(i).fadeout(150)
