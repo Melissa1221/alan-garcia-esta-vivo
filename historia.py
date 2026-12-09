@@ -30,13 +30,13 @@ ESCENAS = (
                 ("TU", "Dos personas ya lo dicen...")) },
     {"fondo": "muralla", "sombra": 520, "grito": 2,
      "personajes": (("TU", 640, 330), ("abuelo", 230, 330)),
-     "lineas": (("abuelo", "¡CORRE! ¡NO VOLTEES!"),
-                ("TU", "Si lo dicen tres... ¡será verdad!")) },
+     "lineas": (("abuelo", "¡CORRE A LA TORRE! ¡Y NO VOLTEES, que te come!"),
+                ("TU", "Si lo dicen tres... ¡será verdad! ¡A la torre!")) },
     {"fondo": "muralla", "sombra": 0, "controles": True,
      "personajes": (("TU", 380, 300), ("tigre_ruge", 900, 330)),
      "lineas": (("TU", "Jugador 1: esquiva todo y llega a la torre. Con las flechas me muevo y salto."),
                 ("tigre_ruge", "Jugador 2: yo te voy a alcanzar. A D me muevo, W salto, S me lanzo."),
-                ("TU", "Tres voces lo hicieron... En la torre lo miraré a la cara.")) },
+                ("TU", "Nadie lo vio de verdad... En la torre me atreveré a mirarlo.")) },
 )
 
 
