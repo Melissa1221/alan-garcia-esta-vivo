@@ -10,6 +10,11 @@ import config as c
 NOMBRES_VOZ = ("gorra", "audifonos", "paraguas")
 
 ROJO = (225, 45, 60)
+AZUL_PORCELANA, MADERA = (45, 80, 150), (120, 80, 45)
+MOCHILA, GUINDA = (24, 23, 24), (150, 20, 35)
+# La Muralla China en tinta: piedra, cerros en aguada y faroles bermellon
+PIEDRA, PIEDRA_OSCURA, BERMELLON = (205, 190, 165), (150, 135, 112), (200, 50, 35)
+CERROS = ((214, 204, 184), (188, 177, 157), (160, 150, 132))
 
 # Verde = prueba. Azul = ayuda a ella. Naranja = ayuda al tigre.
 PREMIOS = {"prueba": (c.VERDE, "PRUEBA"), "cafe": (c.AZUL, "CAFÉ"), "escudo": (c.AZUL, "ESCUDO"), "corazon": (c.AZUL, "VIDA"),
@@ -77,7 +82,7 @@ class Dibujo:
         pygame.draw.rect(self.lienzo, cuerpo, (x - 27 * e, y - 130 * e, 54 * e, 75 * e), border_radius=int(10 * e))
         pygame.draw.circle(self.lienzo, c.TINTA if not frente else (205, 160, 125), (x, y - 153 * e), 24 * e)
         if mochila:
-            pygame.draw.rect(self.lienzo, c.AMARILLO, (x - 22 * e, y - 125 * e, 44 * e, 56 * e), border_radius=int(9 * e))
+            self.mochila(x, y, e)
             if not frente:
                 pygame.draw.line(self.lienzo, c.TINTA, (x, y - 155 * e), (x + paso, y - 118 * e), max(2, int(12 * e)))
         if grita:
@@ -91,6 +96,16 @@ class Dibujo:
         elif quien == "paraguas":
             pygame.draw.line(self.lienzo, c.TINTA, (x, y - 110 * e), (x, y - 235 * e), max(2, int(5 * e)))
             pygame.draw.polygon(self.lienzo, c.TINTA, [(x - 70 * e, y - 200 * e), (x, y - 255 * e), (x + 70 * e, y - 200 * e)])
+
+    def mochila(self, x, y, e):
+        """Su mochila de Computer Science: negra, letras blancas y el sello de la UNI en guinda."""
+        pygame.draw.rect(self.lienzo, MOCHILA, (x - 25 * e, y - 128 * e, 50 * e, 62 * e), border_radius=int(9 * e))
+        pygame.draw.rect(self.lienzo, (52, 50, 50), (x - 21 * e, y - 124 * e, 42 * e, 17 * e), border_radius=int(4 * e))
+        if e > 0.6:
+            self.texto("CS", x, y - 115 * e, 30, c.CREMA)
+        pygame.draw.circle(self.lienzo, GUINDA, (x, y - 86 * e), 11 * e)
+        pygame.draw.circle(self.lienzo, MOCHILA, (x, y - 86 * e), 6 * e)
+        pygame.draw.circle(self.lienzo, GUINDA, (x, y - 86 * e), 3 * e)
 
     def gato(self, x, y, e, color):
         pygame.draw.ellipse(self.lienzo, color, (x - 40 * e, y - 75 * e, 80 * e, 75 * e))
@@ -148,46 +163,103 @@ class Dibujo:
     def escenario(self, oscuro=False):
         self.lienzo.fill(c.CREMA)
         if oscuro:
-            pygame.draw.rect(self.lienzo, c.GRIS, (0, 0, c.ANCHO, c.HORIZONTE))
-        paisaje = []
-        for i in range(10):
-            z = (i * 14 - self.avance) % 140 - 6
-            paisaje += [(z, lado, i) for lado in (-1, 1)]
-        for z, lado, i in sorted(paisaje, reverse=True):
-            x, y, e = proyectar(lado * 2.7, z)
-            if (i + (lado > 0)) % 3 == 0:
-                caja = (x - (330 * e if lado < 0 else 0), y - 420 * e, 330 * e, 420 * e)
-                pygame.draw.rect(self.lienzo, c.GRIS_CLARO, caja)
-                pygame.draw.rect(self.lienzo, c.TINTA, caja, 2)
-            else:
-                pygame.draw.line(self.lienzo, c.TINTA, (x, y), (x, y - 190 * e), max(1, int(18 * e)))
-                pygame.draw.circle(self.lienzo, c.GRIS, (x, y - 240 * e), 95 * e)
+            pygame.draw.rect(self.lienzo, c.GRIS_CLARO, (0, 0, c.ANCHO, c.HORIZONTE + 40))
+        pygame.draw.circle(self.lienzo, BERMELLON, (c.ANCHO / 2 + 330, 190), 40)        # el sol rojo de las pinturas
+        self.cerros()
+        self.pista()
+        self.torres()
+
+    def cerros(self):
+        """Tres capas de cerros en aguada. La de atras se mueve menos: da profundidad."""
+        giro = camino["curva"] * 900
+        for capa, color in enumerate(CERROS):
+            alto, onda = 60 + capa * 30, 0.004 + capa * 0.002
+            mover = giro * (capa + 1) * 0.5 + self.avance * (capa + 1) * 0.4
+            puntos = [(0, c.ALTO)]
+            for x in range(0, c.ANCHO + 41, 40):
+                y = c.HORIZONTE + 30 - alto * (0.55 + 0.45 * math.sin((x + mover) * onda + capa * 2.1)
+                                                * math.sin((x + mover) * onda * 0.37 + capa))
+                puntos.append((x, y))
+            puntos.append((c.ANCHO, c.ALTO))
+            pygame.draw.polygon(self.lienzo, color, puntos)
+            if capa == 1:   # la muralla sigue por la cresta a lo lejos
+                cresta = puntos[1:-1]
+                pygame.draw.lines(self.lienzo, PIEDRA_OSCURA, False, [(x, y + 4) for x, y in cresta], 5)
+                for x, y in cresta[::1]:
+                    pygame.draw.rect(self.lienzo, PIEDRA_OSCURA, (x - 3, y - 5, 6, 6))
+        pygame.draw.rect(self.lienzo, c.CREMA, (0, c.HORIZONTE + 20, c.ANCHO, 14))          # neblina
+
+    def pista(self):
+        """El camino de piedra sobre la muralla, con almenas a los dos lados."""
         tramos = [-12, -6, 0, 4, 9, 15, 23, 33, 46, 62, 82, 106, 135, 170]
-        izquierda = [proyectar(-1.5, z)[:2] for z in tramos]
-        derecha = [proyectar(1.5, z)[:2] for z in tramos]
-        pygame.draw.polygon(self.lienzo, (226, 212, 185), izquierda + derecha[::-1])
-        for i in range(13):
-            z = (i * 12 - self.avance) % 156 - 12
-            pygame.draw.line(self.lienzo, c.GRIS_CLARO, proyectar(-1.5, z)[:2], proyectar(1.5, z)[:2], 3)
-        for k in (-1.5, -0.5, 0.5, 1.5):
-            pygame.draw.lines(self.lienzo, c.TINTA, False, [proyectar(k, z)[:2] for z in tramos], 3)
+        borde = lambda k: [proyectar(k, z)[:2] for z in tramos]
+        pygame.draw.polygon(self.lienzo, PIEDRA, borde(-1.55) + borde(1.55)[::-1])
+        for i in range(26):                                     # juntas de las losas
+            z = (i * 6 - self.avance) % 156 - 12
+            pygame.draw.line(self.lienzo, PIEDRA_OSCURA, proyectar(-1.55, z)[:2], proyectar(1.55, z)[:2], 2)
+        for k in (-0.5, 0.5):
+            pygame.draw.lines(self.lienzo, PIEDRA_OSCURA, False, borde(k), 2)
+        for lado in (-1, 1):
+            dentro, fuera = lado * 1.55, lado * 1.95
+            muro = borde(dentro) + borde(fuera)[::-1]
+            pygame.draw.polygon(self.lienzo, PIEDRA_OSCURA, muro)
+            almenas = []
+            for i in range(40):
+                z = (i * 4 - self.avance) % 160 - 10
+                almenas.append(z)
+            for z in sorted(almenas, reverse=True):
+                x1, y1, e = proyectar(dentro, z)
+                x2, _, _ = proyectar(fuera, z)
+                alto = 70 * e
+                pygame.draw.polygon(self.lienzo, PIEDRA, [(x1, y1), (x2, y1), (x2, y1 - alto), (x1, y1 - alto)])
+                pygame.draw.polygon(self.lienzo, c.TINTA, [(x1, y1), (x2, y1), (x2, y1 - alto), (x1, y1 - alto)], max(1, int(3 * e)))
+            pygame.draw.lines(self.lienzo, c.TINTA, False, borde(dentro), 3)
+
+    def torres(self):
+        """Torres de vigia cada cierto tramo, con su farol rojo."""
+        for i in range(3):
+            z = (i * 55 - self.avance * 1.0 + 40) % 165 - 5
+            lado = 1 if i % 2 else -1
+            x, y, e = proyectar(lado * 2.35, z)
+            if e < 0.08 or y > c.ALTO + 50:
+                continue
+            ancho, alto = 230 * e, 300 * e
+            pygame.draw.rect(self.lienzo, PIEDRA, (x - ancho / 2, y - alto, ancho, alto))
+            pygame.draw.rect(self.lienzo, c.TINTA, (x - ancho / 2, y - alto, ancho, alto), max(1, int(4 * e)))
+            for j in range(4):
+                pygame.draw.rect(self.lienzo, PIEDRA, (x - ancho / 2 + j * ancho / 3.5, y - alto - 30 * e, ancho / 6, 30 * e))
+            pygame.draw.ellipse(self.lienzo, c.TINTA, (x - 30 * e, y - 120 * e, 60 * e, 120 * e))     # puerta en arco
+            techo = [(x - ancho * 0.75, y - alto - 30 * e), (x, y - alto - 120 * e), (x + ancho * 0.75, y - alto - 30 * e)]
+            pygame.draw.polygon(self.lienzo, c.TINTA, techo)
+            pygame.draw.ellipse(self.lienzo, BERMELLON, (x - 18 * e, y - alto + 30 * e, 36 * e, 48 * e))
 
     def cosa(self, cosa):
         x, y, e = proyectar(cosa.carril, cosa.z)
         tipo = cosa.tipo
-        if tipo == "cono":
-            pygame.draw.polygon(self.lienzo, c.TINTA, [(x - 45 * e, y), (x + 45 * e, y), (x, y - 95 * e)])
-            pygame.draw.line(self.lienzo, c.CREMA, (x - 20 * e, y - 43 * e), (x + 20 * e, y - 43 * e), max(1, int(12 * e)))
-        elif tipo in ("banca", "valla"):
-            ancho = 88 if tipo == "banca" else 116
-            for alto in (45, 80):
-                pygame.draw.rect(self.lienzo, c.TINTA, (x - ancho * e, y - alto * e, 2 * ancho * e, 18 * e))
-            for lado in (-0.8, 0.7):
-                pygame.draw.rect(self.lienzo, c.TINTA, (x + lado * ancho * e, y - 80 * e, 12 * e, 80 * e))
-        elif tipo == "quiosco":
-            pygame.draw.rect(self.lienzo, c.GRIS, (x - 100 * e, y - 230 * e, 200 * e, 230 * e))
-            pygame.draw.rect(self.lienzo, c.TINTA, (x - 112 * e, y - 260 * e, 224 * e, 50 * e))
-            pygame.draw.rect(self.lienzo, c.TINTA, (x - 72 * e, y - 180 * e, 144 * e, 75 * e))
+        if tipo == "cono":          # jarron de porcelana
+            pygame.draw.ellipse(self.lienzo, c.CREMA, (x - 40 * e, y - 80 * e, 80 * e, 80 * e))
+            pygame.draw.rect(self.lienzo, c.CREMA, (x - 18 * e, y - 108 * e, 36 * e, 34 * e))
+            pygame.draw.ellipse(self.lienzo, c.TINTA, (x - 40 * e, y - 80 * e, 80 * e, 80 * e), max(1, int(5 * e)))
+            pygame.draw.rect(self.lienzo, c.TINTA, (x - 18 * e, y - 108 * e, 36 * e, 34 * e), max(1, int(5 * e)))
+            pygame.draw.arc(self.lienzo, AZUL_PORCELANA, (x - 26 * e, y - 62 * e, 52 * e, 40 * e), 0, 3.14, max(1, int(7 * e)))
+        elif tipo == "banca":       # sacos de arroz apilados
+            for dx, dy in ((-46, 0), (0, 0), (46, 0), (-23, -36), (23, -36)):
+                pygame.draw.ellipse(self.lienzo, (215, 196, 150), (x + (dx - 30) * e, y + (dy - 40) * e, 60 * e, 42 * e))
+                pygame.draw.ellipse(self.lienzo, c.TINTA, (x + (dx - 30) * e, y + (dy - 40) * e, 60 * e, 42 * e), max(1, int(4 * e)))
+        elif tipo == "valla":       # barricada de madera
+            for alto in (40, 76):
+                pygame.draw.rect(self.lienzo, MADERA, (x - 116 * e, y - alto * e, 232 * e, 18 * e))
+            for s in (-1, 1):
+                pygame.draw.line(self.lienzo, c.TINTA, (x - 100 * e, y), (x + 100 * e * s * s, y - 95 * e), max(2, int(10 * e)))
+                pygame.draw.line(self.lienzo, c.TINTA, (x + 100 * e, y), (x - 100 * e, y - 95 * e), max(2, int(10 * e)))
+        elif tipo == "quiosco":     # caseta de vigilancia con techo curvo: no se salta
+            pygame.draw.rect(self.lienzo, BERMELLON, (x - 95 * e, y - 220 * e, 190 * e, 220 * e))
+            pygame.draw.rect(self.lienzo, c.TINTA, (x - 60 * e, y - 170 * e, 120 * e, 170 * e))
+            techo = [(x - 150 * e, y - 205 * e), (x - 110 * e, y - 250 * e), (x + 110 * e, y - 250 * e), (x + 150 * e, y - 205 * e),
+                     (x + 95 * e, y - 222 * e), (x - 95 * e, y - 222 * e)]
+            pygame.draw.polygon(self.lienzo, c.TINTA, techo)
+            pygame.draw.ellipse(self.lienzo, BERMELLON, (x - 135 * e, y - 205 * e, 28 * e, 40 * e))
+            pygame.draw.ellipse(self.lienzo, BERMELLON, (x + 107 * e, y - 205 * e, 28 * e, 40 * e))
         elif tipo == "chismoso":
             pygame.draw.line(self.lienzo, c.TINTA, (x - 90 * e, y - 120 * e), (x + 90 * e, y - 120 * e), max(2, int(14 * e)))
             self.persona(x, y, e * 1.15, grita=True)
