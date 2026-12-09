@@ -35,7 +35,7 @@ ESCENAS = (
     {"fondo": "muralla", "sombra": 0, "controles": True,
      "personajes": (("TU", 380, 300), ("tigre_ruge", 900, 330)),
      "lineas": (("TU", "Jugador 1: esquiva todo y llega a la torre. Con las flechas me muevo y salto."),
-                ("tigre_ruge", "Jugador 2: yo te voy a alcanzar. A D me muevo, W salto, S me lanzo."),
+                ("tigre_ruge", "Jugador 2: A D me muevo, W salto. Zarpazo: S de frente, Q y E en diagonal."),
                 ("TU", "Nadie lo vio de verdad... En la torre me atreveré a mirarlo.")) },
 )
 

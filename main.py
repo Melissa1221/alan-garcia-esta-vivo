@@ -143,6 +143,10 @@ class Juego:
             p.saltar_tigre()
         elif p.dos_jugadores and k == pygame.K_s:
             p.atacar()
+        elif p.dos_jugadores and k == pygame.K_q:      # zarpazo en diagonal a la izquierda
+            p.atacar(-1)
+        elif p.dos_jugadores and k == pygame.K_e:      # zarpazo en diagonal a la derecha
+            p.atacar(1)
 
     def soltar(self, k):
         if k == pygame.K_SPACE and self.partida:

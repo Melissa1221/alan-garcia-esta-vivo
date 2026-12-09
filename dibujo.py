@@ -348,6 +348,8 @@ class Dibujo:
         if p.mareo > 0:
             x += 10 * math.sin(self.reloj * 22)
             pies += 40 * min(1.0, p.mareo * 2)
+        if p.golpe_visible > 0 or p.carga > 0:          # se inclina hacia el carril donde va a caer
+            x += (proyectar(p.objetivo, 0)[0] - proyectar(p.tigre.x, 0)[0]) * (0.6 if p.golpe_visible > 0 else 0.2)
         if p.golpe_visible > 0:
             nombre, pies, alto = "tigre_lanza", pies - 170, alto * 1.15
         elif p.carga > 0:
@@ -371,7 +373,7 @@ class Dibujo:
         if p.carga <= 0 and p.golpe_visible <= 0:
             return
         capa = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
-        for k in ((-1, 0, 1) if p.rugiendo else (p.tigre.carril,)):
+        for k in ((-1, 0, 1) if p.rugiendo else (p.objetivo,)):
             puntos = [proyectar(k + a, z)[:2] for a, z in ((-0.5, 6), (0.5, 6), (0.5, -12), (-0.5, -12))]
             pygame.draw.polygon(capa, (*c.NARANJA, 200 if p.golpe_visible > 0 else 110), puntos)
         self.lienzo.blit(capa, (0, 0))
@@ -452,7 +454,7 @@ class Dibujo:
         elif p.mareo > 0:
             estado, color = "¡MAREADO!", (255, 220, 40)
         elif p.puede_atacar():
-            estado, color = ("[S] LÁNZATE" if p.dos_jugadores else "LISTO"), c.NARANJA
+            estado, color = ("Q S E: ZARPAZO" if p.dos_jugadores else "LISTO"), c.NARANJA
         else:
             estado, color = "preparando...", (200, 190, 200)
             fraccion = 1 - p.recarga / max(p.recarga, p.recarga_total, 0.01)
@@ -580,8 +582,8 @@ class Dibujo:
             for i, t in enumerate(("<", ">", "^")):
                 self.tecla(t, 310 + i * 70, 200, c.AZUL)
             if dos:
-                for i, t in enumerate("ADWS"):
-                    self.tecla(t, 795 + i * 70, 200, c.NARANJA)
+                for i, t in enumerate("ADWQSE"):
+                    self.tecla(t, 760 + i * 66, 200, c.NARANJA)
         # Caja de dialogo
         caja = pygame.Rect(40, 560, c.ANCHO - 80, 145)
         pygame.draw.rect(self.lienzo, (250, 248, 240), caja, border_radius=22)
