@@ -64,7 +64,7 @@ class Juego:
         self.dibujo = Dibujo(pantalla)
         self.sonidos = Sonidos()
         self.proximo_paso = 0.0
-        self.escena = "titulo"          # titulo, practica, partida, pausa
+        self.escena = "titulo"          # titulo, elegir, practica, partida, pausa
         self.dos_jugadores = True
         self.partida = self.practica = None
         self.t_final = 0.0              # segundos desde que termino la partida
@@ -85,6 +85,13 @@ class Juego:
                 self.abierto = False
             elif k in (pygame.K_LEFT, pygame.K_RIGHT):
                 self.dos_jugadores = k == pygame.K_RIGHT
+            elif k in (pygame.K_SPACE, pygame.K_RETURN):
+                self.escena = "elegir"
+        elif self.escena == "elegir":
+            if k == pygame.K_ESCAPE:
+                self.escena = "titulo"
+            elif k in (pygame.K_LEFT, pygame.K_RIGHT):
+                self.dibujo.personaje = "chica" if k == pygame.K_LEFT else "chico"
             elif k in (pygame.K_SPACE, pygame.K_RETURN):
                 self.practica = Practica(self.dos_jugadores)
                 self.escena = "practica"
@@ -176,6 +183,8 @@ class Juego:
         d, p = self.dibujo, self.partida
         if self.escena == "titulo":
             d.titulo(self.dos_jugadores, self.record)
+        elif self.escena == "elegir":
+            d.elegir()
         elif self.escena == "practica":
             d.practica(self.dos_jugadores, self.practica.hechas, self.practica, dt)
         elif p.estado == "victoria":

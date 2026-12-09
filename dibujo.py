@@ -40,6 +40,7 @@ def proyectar(carril, z):
 
 class Dibujo:
     def __init__(self, pantalla):
+        self.personaje = "chica"
         self.pantalla = pantalla
         self.lienzo = pygame.Surface((c.ANCHO, c.ALTO))
         self.fuentes = {t: pygame.font.Font(None, t) for t in (30, 40, 54, 80, 170)}
@@ -81,10 +82,12 @@ class Dibujo:
                              (x + 14 * lado * e, y - max(0, paso * lado)), max(2, int(13 * e)))
         pygame.draw.rect(self.lienzo, cuerpo, (x - 27 * e, y - 130 * e, 54 * e, 75 * e), border_radius=int(10 * e))
         pygame.draw.circle(self.lienzo, c.TINTA if not frente else (205, 160, 125), (x, y - 153 * e), 24 * e)
-        if mochila:
+        if mochila and frente:      # de frente solo se ven los tirantes
+            for s in (-1, 1):
+                pygame.draw.line(self.lienzo, MOCHILA, (x + s * 14 * e, y - 128 * e), (x + s * 18 * e, y - 75 * e), max(2, int(8 * e)))
+        elif mochila:
             self.mochila(x, y, e)
-            if not frente:
-                pygame.draw.line(self.lienzo, c.TINTA, (x, y - 155 * e), (x + paso, y - 118 * e), max(2, int(12 * e)))
+            self.pelo(x, y, e, frente, paso)
         if grita:
             pygame.draw.circle(self.lienzo, c.TINTA, (x, y - 145 * e), 8 * e)
         if quien == "gorra":
@@ -96,6 +99,16 @@ class Dibujo:
         elif quien == "paraguas":
             pygame.draw.line(self.lienzo, c.TINTA, (x, y - 110 * e), (x, y - 235 * e), max(2, int(5 * e)))
             pygame.draw.polygon(self.lienzo, c.TINTA, [(x - 70 * e, y - 200 * e), (x, y - 255 * e), (x + 70 * e, y - 200 * e)])
+
+    def pelo(self, x, y, e, frente, paso=0):
+        """Chica: pelo largo con cola. Chico: pelo corto."""
+        if self.personaje == "chica":
+            if frente:
+                for s in (-1, 1):
+                    pygame.draw.rect(self.lienzo, c.TINTA, (x + (s * 22 - 7) * e, y - 165 * e, 14 * e, 50 * e), border_radius=int(6 * e))
+            else:
+                pygame.draw.line(self.lienzo, c.TINTA, (x, y - 155 * e), (x + paso, y - 118 * e), max(2, int(12 * e)))
+        pygame.draw.ellipse(self.lienzo, c.TINTA, (x - 25 * e, y - 180 * e, 50 * e, 24 * e))
 
     def mochila(self, x, y, e):
         """Su mochila de Computer Science: negra, letras blancas y el sello de la UNI en guinda."""
@@ -455,6 +468,23 @@ class Dibujo:
         self.tecla("ESPACIO", c.ANCHO / 2 + 90, 590)
         if record:
             self.texto(f"Récord del salón: {record:.1f} s", c.ANCHO / 2, 685, 30)
+
+    def elegir(self):
+        """Antes de jugar: con quien corres."""
+        self.lienzo.fill(c.CREMA)
+        self.texto("¿CON QUIÉN CORRES?", c.ANCHO / 2, 110, 80)
+        actual = self.personaje
+        for i, quien in enumerate(("chica", "chico")):
+            x, marcado = c.ANCHO / 2 + (-220, 220)[i], actual == quien
+            pygame.draw.rect(self.lienzo, c.AZUL if marcado else c.CREMA, (x - 150, 190, 300, 370), 0, border_radius=24)
+            pygame.draw.rect(self.lienzo, c.TINTA, (x - 150, 190, 300, 370), 4, border_radius=24)
+            self.personaje = quien
+            self.persona(x, 470, 1.3, (250, 248, 240), mochila=True, frente=True)
+            self.texto(quien.upper(), x, 520, 54, c.CREMA if marcado else c.TINTA)
+        self.personaje = actual
+        self.tecla("<", c.ANCHO / 2 - 160, 640)
+        self.tecla(">", c.ANCHO / 2 - 80, 640)
+        self.tecla("ESPACIO", c.ANCHO / 2 + 90, 640)
 
     def practica(self, dos, hechas, muestra, dt):
         """Cada persona prueba sus teclas y ve quien es antes de empezar."""
