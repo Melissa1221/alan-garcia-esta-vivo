@@ -53,6 +53,11 @@ def escala(notas, paso, dura=0.16, forma="cuadrada", fuerza=0.22):
     return juntar(*[(i * paso, tono(f, f, dura, forma, fuerza)) for i, f in enumerate(notas)])
 
 
+def cambiar_tono(muestras, factor):
+    """Leer las muestras mas rapido sube el tono; mas lento lo baja."""
+    return [muestras[int(i * factor)] for i in range(int(len(muestras) / factor))]
+
+
 def a_sonido(muestras):
     return pygame.mixer.Sound(buffer=array("h", [int(max(-1, min(1, x)) * 32000) for x in muestras]).tobytes())
 
@@ -80,6 +85,13 @@ def efectos():
         "no_voltees": juntar((0, tono(330, 320, 0.14, "cuadrada", 0.25)), (0.16, tono(220, 210, 0.25, "cuadrada", 0.25))),
         "paso": suavizar(tono(1, 1, 0.05, "ruido", 0.35), 0.3),
         "boton": tono(600, 800, 0.08, "seno", 0.35),
+        "corazon": escala((587, 740, 880), 0.09, 0.22, "seno", 0.4),
+        "escudo": escala((392, 587, 784), 0.07, 0.25, "seno", 0.4),
+        "escudo_roto": juntar((0, tono(1400, 500, 0.3, "cuadrada", 0.2)), (0, golpe)),
+        "mentira": escala((784, 659, 523, 392), 0.07, 0.2, "seno", 0.35),
+        "quitado": escala((523, 784, 1047), 0.07),
+        "megafono": escala((196, 196, 294), 0.09, 0.16, "sierra", 0.28),
+        "presentar": escala((880, 1175), 0.1, 0.3, "seno", 0.35),
         "letra": tono(700, 700, 0.025, "cuadrada", 0.08),
         "torre": escala((523, 659, 784), 0.1, 0.25, "seno", 0.4),
         "duelo": escala((220, 220, 220, 330), 0.18, 0.22, "cuadrada", 0.28),
@@ -116,12 +128,19 @@ class Sonidos:
             return
         pygame.mixer.set_num_channels(24)
         pygame.mixer.set_reserved(3)
-        self.efectos = {nombre: a_sonido(m) for nombre, m in efectos().items()}
+        crudos = efectos()
+        self.efectos = {nombre: a_sonido(m) for nombre, m in crudos.items()}
+        # Variar un poco el tono evita que lo repetido canse ("Juice it or lose it")
+        self.variantes = {n: [a_sonido(cambiar_tono(crudos[n], f)) for f in (0.9, 1.0, 1.12)]
+                          for n in ("carril", "salto", "paso", "tigre_carril", "letra")}
         self.capas = musica()
 
     def tocar(self, nombre, volumen=1.0):
         if self.activo and nombre in self.efectos:
-            canal = self.efectos[nombre].play()
+            sonido = self.efectos[nombre]
+            if nombre in self.variantes:                # el mismo sonido con el tono un poco distinto
+                sonido = random.choice(self.variantes[nombre])
+            canal = sonido.play()
             if canal:
                 canal.set_volume(volumen)
 
