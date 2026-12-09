@@ -21,15 +21,9 @@ class RobotElla:
             return
         self.espera = self.azar.uniform(0.6, 1.4) * self.reflejo
         yo = p.ella.carril
-        if p.estado == "duelo":                 # en la torre: voltear si el tigre no esta por caerle
-            if p.rugiendo and 0 < p.carga < 0.45:
-                p.voltear(False)
-                p.saltar()
-            elif p.carga > 0 and p.tigre.carril == yo:
-                p.voltear(False)
-                p.mover(-1 if yo > 0 else 1)
-            else:
-                p.voltear(p.recarga > 0.4 or p.tigre.carril != yo)
+        if p.estado == "torre":                 # mirar cuando el tigre no esta rugiendo
+            if p.rugido <= 0 and (p.aviso <= 0 or p.aviso > 0.3):
+                p.voltear()
             return
         ven = [x for x in p.cosas if 0 < x.z < p.velocidad() * 0.9]
         peligro = {k: 0.0 for k in CARRILES}

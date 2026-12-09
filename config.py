@@ -73,7 +73,15 @@ BUFFER_SALTO = 0.12            # saltar un instante antes de poder igual cuenta
 # El tigre de la computadora (modo 1 jugador): segundos que tarda en decidir
 IA_REFLEJO = (0.4, 0.7)
 
-# En la torre: mantener ESPACIO para voltear, sin que el tigre acierte
-DURA_CARTEL = 2.2
-DURA_VOLTEAR = 0.9
-TIEMPO_DUELO = 12.0    # si no logra voltear en este tiempo, gana el tigre
+# En la torre: tres voces hicieron al tigre, tres miradas lo deshacen
+SIN_FILAS = 0.88       # desde aqui no salen obstaculos: el camino hacia la torre queda libre
+DURA_DUDA = 3.0        # la escena se detiene: las tres voces vuelven a gritar y ella duda
+MIRADAS = 3            # cada toque de ESPACIO es una mirada; con tres, el rumor se deshace
+BLOQUEO_MIRADA = 0.9   # la cabeza tarda en girar: no sirve machacar la tecla
+AVISO_RUGIDO = 0.6     # el tigre inhala (aviso) antes de rugir
+AVISO_RUGIDO_J2 = 0.45
+DURA_RUGIDO = 0.5      # mirar mientras ruge asusta: pierde una mirada
+RECARGA_RUGIDO = 1.2
+CPU_RUGE = (0.8, 2.0)  # segundos que espera la computadora antes de rugir otra vez
+SUSTOS = 3             # con tres sustos, se rinde
+TIEMPO_TORRE = 15.0    # si no termina de mirar en este tiempo, el rumor gana

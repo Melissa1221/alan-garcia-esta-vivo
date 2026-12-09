@@ -13,10 +13,12 @@ def en_carrera(**cambios):
     return p
 
 
-def en_la_torre():
+def en_la_torre(dos=True):
     p = en_carrera(recorrido=c.META)
+    p.dos_jugadores = dos
     pasar(p, DT)
-    pasar(p, c.DURA_CARTEL + DT)
+    pasar(p, c.DURA_DUDA + DT)
+    assert p.estado == "torre"
     return p
 
 
@@ -48,21 +50,13 @@ def test_no_se_puede_saltar_apenas_se_cae():
     assert p.ella.salto > 0
 
 
-def test_el_camino_avanza_hasta_la_torre():
-    p = en_carrera(recorrido=c.META - 1)
-    pasar(p, 0.1)
-    assert p.estado == "cartel" and "torre" in p.eventos
-    pasar(p, c.DURA_CARTEL)
-    assert p.estado == "duelo"
-
-
 def test_cada_golpe_quita_una_vida_hasta_perder():
     p = en_carrera()
     for vida in range(c.VIDAS):
         poner(p, "caseta")
         pasar(p, c.INVULNERABLE + 0.3)
         assert p.vidas == c.VIDAS - vida - 1
-    assert p.estado == "derrota"
+    assert p.estado == "derrota" and p.como_perdio == "vidas"
 
 
 def test_saltar_esquiva_lo_bajo_pero_no_la_caseta():
@@ -110,35 +104,73 @@ def test_saltar_esquiva_el_zarpazo():
     assert p.vidas == c.VIDAS
 
 
+def test_el_camino_avanza_hasta_la_torre_y_se_detiene_a_dudar():
+    p = en_carrera(recorrido=c.META - 1)
+    pasar(p, 0.1)
+    assert p.estado == "duda" and "torre" in p.eventos
+    p.voltear()
+    assert p.miradas == 0          # mientras duda, todavia no puede mirar
+    pasar(p, c.DURA_DUDA)
+    assert p.estado == "torre"
+
+
 def test_voltear_antes_de_la_torre_no_sirve():
     p = en_carrera()
-    p.voltear(True)
-    pasar(p, c.DURA_VOLTEAR * 2)
+    p.voltear()
     assert p.estado == "carrera" and "no_voltees" in p.eventos
 
 
-def test_en_la_torre_voltear_gana():
+def test_tres_miradas_ganan():
     p = en_la_torre()
-    p.tigre.carril, p.ella.carril = 1, 0
-    p.voltear(True)
-    pasar(p, c.DURA_VOLTEAR + 0.05)
+    for _ in range(c.MIRADAS):
+        p.voltear()
+        pasar(p, c.BLOQUEO_MIRADA + DT)
     assert p.estado == "victoria"
 
 
-def test_el_zarpazo_interrumpe_el_giro():
+def test_machacar_no_sirve():
     p = en_la_torre()
-    p.tigre.carril = p.ella.carril = 0
-    p.recarga = 0
-    p.voltear(True)
-    p.atacar()
-    pasar(p, c.CARGA + 0.05)
-    assert p.giro == 0 and p.estado == "duelo"
+    p.voltear()
+    p.voltear()
+    assert p.miradas == 1
 
 
-def test_si_no_voltea_a_tiempo_gana_el_tigre():
+def test_el_tigre_no_ruge_antes_de_la_primera_mirada():
     p = en_la_torre()
-    pasar(p, c.TIEMPO_DUELO + 0.1)
-    assert p.estado == "derrota"
+    assert not p.rugir()
+    p.voltear()
+    assert p.rugir()
+
+
+def test_mirar_durante_el_rugido_asusta():
+    p = en_la_torre()
+    p.voltear()
+    pasar(p, c.BLOQUEO_MIRADA + DT)
+    p.rugir()
+    pasar(p, c.AVISO_RUGIDO + 0.05)
+    assert p.rugido > 0
+    p.voltear()
+    assert p.miradas == 0 and p.sustos == 1 and "susto" in p.eventos
+
+
+def test_tres_sustos_pierden():
+    p = en_la_torre()
+    p.miradas, p.sustos, p.rugido = 1, c.SUSTOS - 1, 0.3
+    p.voltear()
+    assert p.estado == "derrota" and p.como_perdio == "sustos"
+
+
+def test_si_no_mira_a_tiempo_gana_el_rumor():
+    p = en_la_torre()
+    pasar(p, c.TIEMPO_TORRE + 0.1)
+    assert p.estado == "derrota" and p.como_perdio == "tiempo"
+
+
+def test_la_computadora_ruge_sola():
+    p = en_la_torre(dos=False)
+    p.voltear()
+    pasar(p, 2.0)
+    assert "inhala" in p.eventos
 
 
 def test_las_partidas_terminan_a_tiempo():
