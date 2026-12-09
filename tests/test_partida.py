@@ -17,7 +17,7 @@ def en_la_torre(dos=True):
     p = en_carrera(recorrido=c.META)
     p.dos_jugadores = dos
     pasar(p, DT)
-    pasar(p, c.DURA_DUDA + DT)
+    pasar(p, c.DURA_ENTRADA + c.DURA_DUDA + 0.05)
     assert p.estado == "torre"
     return p
 
@@ -107,7 +107,9 @@ def test_saltar_esquiva_el_zarpazo():
 def test_el_camino_avanza_hasta_la_torre_y_se_detiene_a_dudar():
     p = en_carrera(recorrido=c.META - 1)
     pasar(p, 0.1)
-    assert p.estado == "duda" and "torre" in p.eventos
+    assert p.estado == "entrando" and "torre" in p.eventos
+    pasar(p, c.DURA_ENTRADA + 0.05)
+    assert p.estado == "duda"
     p.voltear()
     assert p.miradas == 0          # mientras duda, todavia no puede mirar
     pasar(p, c.DURA_DUDA)

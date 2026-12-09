@@ -62,7 +62,7 @@ class Partida:
     def __init__(self, dos_jugadores=False, semilla=None, vistos=None):
         self.azar = random.Random(semilla)
         self.dos_jugadores = dos_jugadores
-        self.estado = "intro"           # intro, carrera, duda, torre, victoria, derrota
+        self.estado = "intro"           # intro, carrera, entrando, duda, torre, victoria, derrota
         self.t = 0.0
         self.recorrido = 0.0            # cuanto avanzo hacia la torre
         self.eventos = []               # lo que acaba de pasar: para efectos y sonido
@@ -79,7 +79,7 @@ class Partida:
         # En la torre
         self.miradas = self.sustos = 0
         self.bloqueo = self.aviso = self.rugido = 0.0
-        self.t_torre = self.duda = self.t_mirada = 0.0
+        self.t_torre = self.duda = self.t_mirada = self.entrada = 0.0
         self.proximo_rugido = 0.0
         self.como_perdio = ""           # "vidas", "sustos" o "tiempo": cada derrota enseña algo distinto
         self.proxima_fila = c.FIN_INTRO
@@ -184,6 +184,14 @@ class Partida:
             self.t_presenta -= dt
             if self.t_presenta <= 0:
                 self.presentando = None
+            return
+        if self.estado == "entrando":           # corre hasta la puerta y entra
+            self.entrada -= dt
+            self.recorrido += self.velocidad() * dt
+            self.ella.actualizar(dt)
+            self.tigre.actualizar(dt)
+            if self.entrada <= 0:
+                self.estado, self.duda = "duda", c.DURA_DUDA
             return
         if self.estado == "duda":               # todo se detiene: las tres voces vuelven a gritar
             self.duda -= dt
@@ -298,7 +306,9 @@ class Partida:
     def _llegar_a_la_torre(self):
         self.cosas.clear()
         self.carga = self.mareo = self.recarga = 0.0
-        self.estado, self.duda = "duda", c.DURA_DUDA
+        self.ella.carril, self.tigre.carril = 0, 1     # ella va a la puerta; el tigre se abre a un lado para que se la vea
+        self.ella.salto = self.tigre.salto = 0.0
+        self.estado, self.entrada = "entrando", c.DURA_ENTRADA
         self.eventos.append("torre")
 
     def _torre(self, dt):

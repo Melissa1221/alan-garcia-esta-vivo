@@ -75,6 +75,7 @@ IA_REFLEJO = (0.4, 0.7)
 
 # En la torre: tres voces hicieron al tigre, tres miradas lo deshacen
 SIN_FILAS = 0.88       # desde aqui no salen obstaculos: el camino hacia la torre queda libre
+DURA_ENTRADA = 2.0     # corre hasta la puerta de la torre y entra: asi se entiende que llego al final
 DURA_DUDA = 3.0        # la escena se detiene: las tres voces vuelven a gritar y ella duda
 MIRADAS = 3            # cada toque de ESPACIO es una mirada; con tres, el rumor se deshace
 BLOQUEO_MIRADA = 0.9   # la cabeza tarda en girar: no sirve machacar la tecla
