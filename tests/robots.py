@@ -36,6 +36,8 @@ class RobotElla:
         for x in ven:
             if x.tipo in c.OBSTACULOS:
                 peligro[x.carril] += 2 if x.tipo in c.BAJOS else 6
+            elif x.tipo == "chismoso":
+                peligro[x.carril] -= 4
             else:
                 peligro[x.carril] -= 2 if x.tipo in c.PODERES_TIGRE else 5
         if p.carga > 0 and not p.rugiendo:

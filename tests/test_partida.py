@@ -22,10 +22,32 @@ def poner(p, tipo, carril=0, segundos=0.2):
     p.cosas.append(cosa)
 
 
-def test_nadie_pierde_antes_de_la_tercera_voz():
+def test_el_tigre_no_gana_sin_las_tres_voces():
     for semilla in range(30):
         p = jugar(semilla=semilla)
-        assert p.estado == "derrota" and p.voces == 3
+        assert p.estado == "victoria" or p.voces == 3
+
+
+def test_la_carrera_por_el_chismoso():
+    # (carril de ella, carril del tigre, voces al final)
+    for ella, tigre, voces in ((0, 0, 1), (0, 1, 1), (1, 0, 2)):
+        p = en_carrera(voces=1)
+        p.ella.carril, p.tigre.carril = ella, tigre
+        poner(p, "chismoso", 0, segundos=0.2)
+        pasar(p, 0.8)
+        assert p.voces == voces
+
+
+def test_la_primera_voz_grita_sola():
+    p = Partida(semilla=1)
+    pasar(p, c.PRIMERA_VOZ + 0.1)
+    assert p.voces == 1
+
+
+def test_si_el_rumor_no_llega_a_tres_gana_ella():
+    p = en_carrera(voces=2, tiempo=0.5)
+    pasar(p, 0.6)
+    assert p.estado == "victoria"
 
 
 def test_siempre_hay_salida_en_cada_fila():
@@ -58,7 +80,7 @@ def test_el_tigre_tambien_choca_y_se_marea():
     for salta in (False, True):
         p = en_carrera()
         p.ella.carril = 1
-        poner(p, "valla")
+        poner(p, "barricada")
         if salta:
             p.saltar_tigre()
         pasar(p, 0.45)
@@ -102,10 +124,15 @@ def test_poderes_de_ella():
     poner(p, "corazon")
     pasar(p, 0.3)
     assert p.vidas == 3
-    poner(p, "escudo")
+    poner(p, "testigo")
     pasar(p, 0.3)
-    p._golpear("zarpazo")
-    assert p.vidas == 3 and not p.escudo
+    assert p.voces == 2
+    poner(p, "tapones")
+    pasar(p, 0.3)
+    p.ella.carril = 1
+    poner(p, "chismoso")
+    pasar(p, 0.8)
+    assert p.voces == 2 and not p.tapones
 
 
 def test_voltear_sin_pruebas_no_gana():

@@ -13,16 +13,17 @@ RECORD = Path(__file__).parent / "record.txt"
 
 # Que letrero sale cuando pasa algo: dice quien y que consigue
 LETREROS = {
-    "cafe": ("J1: nada te golpea por 3 s", c.AZUL),
-    "escudo": ("J1: el próximo golpe no duele", c.AZUL),
-    "corazon": ("J1: +1 VIDA", c.AZUL),
-    "escudo_roto": ("¡El escudo te salvó!", c.AZUL),
+    "testigo": ("J1: un testigo desmiente al tigre: -1 voz", c.AZUL),
+    "tapones": ("J1: no oirás al próximo chismoso", c.AZUL),
+    "corazon": ("J1: +1 de valor", c.AZUL),
+    "tapones_uso": ("¡Los tapones te salvaron del chisme!", c.AZUL),
     "quitado": ("¡J1 le quitó el poder al tigre!", c.AZUL),
-    "garra": ("J2: atacas el doble de rápido", c.NARANJA),
-    "megafono": ("J2: tu próximo ataque es en los 3", c.NARANJA),
-    "zarpazo": ("¡ZARPAZO! -1 vida", c.NARANJA),
-    "choque": ("¡CHOQUE! -1 vida", ROJO),
+    "garra": ("J2: asustas el doble de rápido", c.NARANJA),
+    "megafono": ("J2: tu próximo susto es en los 3", c.NARANJA),
+    "zarpazo": ("¡SUSTO! -1 de valor", c.NARANJA),
+    "choque": ("¡CHOQUE! -1 de valor", ROJO),
     "tigre_choque": ("¡El tigre se chocó!", c.AZUL),
+    "desmentido": ("J1 desmintió el chisme", c.AZUL),
 }
 TEMBLOR = {"choque": 14, "zarpazo": 20, "voz": 10, "rugido": 16, "tigre_choque": 8}
 

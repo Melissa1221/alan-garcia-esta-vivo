@@ -13,6 +13,7 @@ class Cosa:
     def __init__(self, tipo, carril):
         self.tipo, self.carril, self.z = tipo, carril, float(c.Z_APARECE)
         self.paso_ella = False
+        self.x = float(carril)
 
 
 class Corredor:
@@ -49,7 +50,7 @@ class Corredor:
 
 
 class Partida:
-    RELOJES = ("invulnerable", "freno", "turbo", "recarga", "mareo", "garra", "golpe_visible", "aviso_no_voltees")
+    RELOJES = ("invulnerable", "freno", "recarga", "mareo", "garra", "golpe_visible", "aviso_no_voltees")
 
     def __init__(self, dos_jugadores=False, semilla=None):
         self.azar = random.Random(semilla)
@@ -65,8 +66,10 @@ class Partida:
 
         self.vidas = c.VIDAS
         self.voces, self.voz_hasta = 0, 0.0
+        self.proximo_chismoso = c.PRIMER_CHISMOSO
+        self.empezo_rumor = False
         self.pruebas = 0
-        self.escudo = False
+        self.tapones = False
         self.volteando = False          # esta manteniendo ESPACIO
         self.giro = 0.0                 # cuanto lleva volteando
         self.cartel = 0.0
@@ -129,8 +132,6 @@ class Partida:
 
     def velocidad(self):
         v = min(c.VELOCIDAD_MAX, c.VELOCIDAD + c.ACELERA * self.t)
-        if self.turbo > 0:
-            v *= 1.3
         return v * 0.45 if self.freno > 0 else v
 
     def actualizar(self, dt):
@@ -142,10 +143,9 @@ class Partida:
                 self.estado = "carrera"
             return
         self.t += dt
-        if self.voces < 3 and self.t >= c.T_VOCES[self.voces]:
-            self.voces += 1
-            self.voz_hasta = self.t + c.DURA_VOZ
-            self.eventos.append("voz")
+        if self.voces == 0 and not self.empezo_rumor and self.t >= c.PRIMERA_VOZ:
+            self.empezo_rumor = True        # alguien grita primero: asi empieza todo rumor
+            self._sumar_voz()
         if self.estado == "intro":
             if self.t >= c.FIN_INTRO:
                 self.estado = "carrera"
@@ -166,7 +166,11 @@ class Partida:
         self.tiempo -= dt
         if self.tiempo <= 0 and self.estado == "carrera":
             self.tiempo = 0.0
-            self._perder()
+            if self.voces == 3:
+                self._perder()
+            else:                       # el rumor no llego a tres personas
+                self.estado = "victoria"
+                self.eventos.append("victoria")
 
     def _aparecer(self):
         if self.pruebas == 3 or self.t < self.proxima_fila:     # en el duelo no sale nada mas
@@ -175,6 +179,11 @@ class Partida:
             lejos = [k for k in CARRILES if k != self.tigre.carril]
             self.cosas.append(Cosa("prueba", self.azar.choice(lejos)))
             self.proxima_prueba = self.t + c.CADA_PRUEBA
+        elif self.voces < 3 and self.t >= self.proximo_chismoso:
+            # Llegan dos chismosos a la vez: ella solo alcanza a desmentir a uno
+            for carril in self.azar.sample(CARRILES, c.CHISMOSOS_JUNTOS):
+                self.cosas.append(Cosa("chismoso", carril))
+            self.proximo_chismoso = self.t + c.CADA_CHISMOSO
         elif self.t >= self.proximo_poder:
             self._poner_poder()
         else:
@@ -213,6 +222,15 @@ class Partida:
                 self.cosas.remove(cosa)
                 self._toca_tigre(cosa)
 
+    def _sumar_voz(self):
+        if self.tapones:                # no escucho el chisme
+            self.tapones = False
+            self.eventos.append("tapones_uso")
+            return
+        self.voces += 1
+        self.voz_hasta = self.t + c.DURA_VOZ
+        self.eventos.append("voz")
+
     def _toca_ella(self, cosa):
         """Devuelve True si la cosa desaparece al tocarla."""
         if cosa.carril != self.ella.carril:
@@ -222,20 +240,28 @@ class Partida:
                 self._golpear("choque")
                 return True
             return False
+        if cosa.tipo == "chismoso":             # llego primero: le dice la verdad
+            self.eventos.append("desmentido")
+            return True
         if cosa.tipo == "prueba":
             self.pruebas += 1
             if self.pruebas == 3:
                 self._empezar_duelo(cosa)
-        elif cosa.tipo == "cafe":
-            self.turbo = c.DURA_CAFE
-        elif cosa.tipo == "escudo":
-            self.escudo = True
+        elif cosa.tipo == "testigo":           # alguien que vio todo: el rumor pierde una voz
+            self.voces = max(0, self.voces - 1)
+            self.carga = 0.0
+        elif cosa.tipo == "tapones":
+            self.tapones = True
         elif cosa.tipo == "corazon":
             self.vidas = min(c.VIDAS, self.vidas + 1)
         self.eventos.append("quitado" if cosa.tipo in c.PODERES_TIGRE else cosa.tipo)
         return True
 
     def _toca_tigre(self, cosa):
+        if cosa.tipo == "chismoso":             # ella no lo desmintio y el tigre lo alcanzo
+            if cosa.carril == self.tigre.carril and self.voces < 3:
+                self._sumar_voz()
+            return
         if self.tigre.choca_con(cosa):
             if self.mareo <= 0:
                 self.mareo, self.carga = c.MAREO, 0.0
@@ -256,18 +282,14 @@ class Partida:
         self.estado, self.cartel = "cartel", c.DURA_CARTEL
 
     def _golpear(self, como):
-        """Cada golpe quita una vida, venga de un obstaculo o del tigre."""
-        if self.invulnerable > 0 or self.turbo > 0:
+        """Cada choque o susto le quita un punto de valor (un corazon)."""
+        if self.invulnerable > 0:
             return False
         self.invulnerable, self.giro = c.INVULNERABLE, 0.0
-        if self.escudo:
-            self.escudo = False
-            self.eventos.append("escudo_roto")
-            return True
         if como == "choque":
             self.freno = c.FRENO
         self.eventos.append(como)
-        # Sin las tres voces todavia no hay tigre: la ultima vida no se pierde
+        # Sin las tres voces el tigre no es creible: el ultimo corazon no se pierde
         if self.vidas > 1 or self.voces == 3:
             self.vidas -= 1
         if self.vidas == 0:
@@ -284,7 +306,7 @@ class Partida:
         # Saltar esquiva el zarpazo: asi siempre hay salida, aunque los otros carriles esten tapados
         alcanza = self.rugiendo or self.tigre.carril == self.ella.carril
         acerto = alcanza and not self.ella.en_el_aire() and self._golpear("zarpazo")
-        self.recarga = c.RECARGA[self.voces] + (0 if acerto else c.RECARGA_SI_FALLA)
+        self.recarga = c.RECARGA.get(self.voces, c.RECARGA[1]) + (0 if acerto else c.RECARGA_SI_FALLA)
         if self.garra > 0:
             self.recarga *= 0.5
         self.recarga_total = self.recarga
@@ -310,7 +332,7 @@ class Partida:
         self.ia_espera -= dt
         if self.ia_espera > 0:
             return
-        self.ia_espera = self.azar.uniform(0.2, 0.42)
+        self.ia_espera = self.azar.uniform(*c.IA_REFLEJO)
         decidir_tigre(self)
 
 
@@ -331,7 +353,8 @@ def decidir_tigre(p):
         return p.saltar_tigre()
     if p.rugido_listo or yo == p.ella.carril:
         return p.atacar()
-    poderes = [x.carril for x in vienen if x.tipo in c.PODERES_TIGRE]
+    poderes = [x.carril for x in vienen if x.tipo in c.PODERES_TIGRE
+               or (x.tipo == "chismoso" and x.carril != p.ella.carril)]
     meta = poderes[0] if poderes else p.ella.carril
     paso = 1 if meta > yo else -1
     if meta != yo and yo + paso not in malos:
