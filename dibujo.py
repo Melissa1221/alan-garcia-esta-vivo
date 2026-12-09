@@ -17,7 +17,8 @@ from historia import ESCENAS, NOMBRES
 SPRITES = Path(__file__).parent / "arte" / "sprites"
 
 # La pista de piedra de la Muralla, con sus almenas
-PIEDRA, PIEDRA_OSCURA, PIEDRA_CLARA, JUNTA = (200, 194, 182), (140, 133, 124), (228, 222, 210), (172, 165, 152)
+PIEDRA, PIEDRA_OSCURA, PIEDRA_CLARA, JUNTA = (200, 194, 182), (150, 143, 134), (232, 226, 214), (172, 165, 152)
+JUNTA_OSCURA = (115, 108, 100)
 
 # Altura en pixeles de cada obstaculo cuando esta pegado a la corredora (z = 0)
 ALTO_COSA = {"jarron": 135, "sacos": 120, "barricada": 125, "caseta": 320}
@@ -170,7 +171,7 @@ class Dibujo:
     def quien(self):
         """Nombres de las figuras del personaje elegido."""
         if self.personaje == "chica":
-            return {"corre": ("chica_corre", "chica_corre"), "salta": "chica_salta", "frente": "chica_frente"}
+            return {"corre": ("chica_corre", "chica_corre2"), "salta": "chica_salta", "frente": "chica_frente"}
         return {"corre": ("chico_corre", "chico_corre2"), "salta": "chico_salta", "frente": "chico_frente"}
 
     def poner_fondo(self, fondo):
@@ -201,12 +202,20 @@ class Dibujo:
             self.almenas(lado, z_torre, 999)
         if z_torre < 999:
             x, y, e = proyectar(0, z_torre)
-            self.sprite("torre", x, y + 10 * e, (1100 * e) // 24 * 24)      # tamano de 24 en 24: no se reescala cada cuadro
+            if p.estado == "entrando":                 # crece cada cuadro: escalado rapido y sin guardar
+                img = self.img.originales["torre"]
+                alto = int(1100 * e)
+                img = pygame.transform.scale(img, (int(img.get_width() * alto / img.get_height()), alto))
+                self.lienzo.blit(img, img.get_rect(midbottom=(x, y + 10 * e)))
+            else:
+                self.sprite("torre", x, y + 10 * e, (1100 * e) // 24 * 24)      # de 24 en 24: no se reescala cada cuadro
         for lado in (-1, 1):
             self.almenas(lado, -99, z_torre)
 
     def z_torre(self, p):
-        """Al final del camino se acerca la torre (la meta). Se detiene lejos para no tapar a nadie."""
+        """Al final del camino se acerca la torre (la meta). Al entrar, llega hasta la puerta."""
+        if p.estado == "entrando":
+            return 45 - 37 * suave(1 - p.entrada / c.DURA_ENTRADA)
         if p.progreso() < 0.82:
             return 999
         return 45 + (1 - p.progreso()) / 0.18 * 80
@@ -217,14 +226,21 @@ class Dibujo:
         for z in sorted(((i * 5 - self.avance) % 175 - 10 for i in range(35)), reverse=True):
             if not desde <= z < hasta:
                 continue
+            # Un cubo de verdad: cara de adelante, cara que mira a la pista y tapa de arriba,
+            # cada esquina proyectada en perspectiva (z adelante y z + fondo atras)
+            fondo = 2.5
             x1, y1, e = proyectar(dentro, z)
             x2, _, _ = proyectar(fuera, z)
-            alto, tapa = 75 * e, 9 * e
-            frente = [(x1, y1), (x2, y1), (x2, y1 - alto), (x1, y1 - alto)]
-            arriba = [(x1, y1 - alto), (x2, y1 - alto), (x2, y1 - alto - tapa), (x1, y1 - alto - tapa)]
-            pygame.draw.polygon(self.lienzo, PIEDRA, frente)
-            pygame.draw.polygon(self.lienzo, PIEDRA_CLARA, arriba)
-            pygame.draw.polygon(self.lienzo, PIEDRA_OSCURA, frente, max(1, int(3 * e)))
+            x3, y3, e3 = proyectar(dentro, z + fondo)
+            x4, _, _ = proyectar(fuera, z + fondo)
+            a1, a3 = 70 * e, 70 * e3
+            frente = [(x1, y1), (x2, y1), (x2, y1 - a1), (x1, y1 - a1)]
+            costado = [(x1, y1), (x3, y3), (x3, y3 - a3), (x1, y1 - a1)]
+            tapa = [(x1, y1 - a1), (x2, y1 - a1), (x4, y3 - a3), (x3, y3 - a3)]
+            borde_linea = max(1, int(3 * e))
+            for cara, color in ((costado, PIEDRA_OSCURA), (tapa, PIEDRA_CLARA), (frente, PIEDRA)):
+                pygame.draw.polygon(self.lienzo, color, cara)
+                pygame.draw.polygon(self.lienzo, JUNTA_OSCURA, cara, borde_linea)
 
     def cosa(self, cosa):
         x, y, e = proyectar(cosa.carril, cosa.z)
@@ -296,6 +312,8 @@ class Dibujo:
             ancho, alto = 0.88, 1.14
         elif p.ella.salto == 0 and p.ella.descanso > c.ATERRIZAJE - 0.1 > 0:
             ancho, alto = 1.15, 0.86
+        if p.ella.salto == 0:                       # rebote de cada paso
+            sube += 7 * abs(math.sin(self.reloj * math.pi * 8 / 2))
         img = self.img.get(nombre, 230, espejo)
         if (ancho, alto) != (1.0, 1.0):
             img = pygame.transform.smoothscale(img, (int(img.get_width() * ancho), int(img.get_height() * alto)))
@@ -307,6 +325,17 @@ class Dibujo:
             pygame.draw.circle(burbuja, (*c.AZUL, 200), (150, 150), 140, 6)
             self.lienzo.blit(burbuja, (x - 150, rect.centery - 150))
         return rect.top
+
+    def entrar(self, p, x, y):
+        """Corre hacia la puerta: se aleja (mas chica y mas arriba) hasta cruzarla."""
+        k = suave((c.DURA_ENTRADA - p.entrada - 0.6) / (c.DURA_ENTRADA - 0.6))
+        _, y_puerta, _ = proyectar(0, self.z_torre(p))
+        pies = y + (y_puerta + 5 - y) * k
+        paso = int(self.reloj * 8) % 2
+        figuras = self.quien()
+        nombre = figuras["corre"][paso]
+        espejo = paso == 1 and figuras["corre"][0] == figuras["corre"][1]
+        return self.sprite(nombre, x, pies, 230 * (1 - 0.55 * k), espejo)
 
     def dibujar_tigre(self, p):
         """El tigre corre detras. Mientras menos vidas tiene ella, mas grande (cerca) se ve."""
@@ -351,7 +380,7 @@ class Dibujo:
 
     def carrera(self, p, dt):
         self.reloj += dt
-        if p.estado in ("intro", "carrera"):
+        if p.estado in ("intro", "carrera", "entrando"):
             self.avance += dt * p.velocidad()
         fuerza = min(1.0, max(0.0, (p.t - 4) / 15))
         fuerza *= 1 - suave((p.progreso() - 0.78) / 0.1)       # al final el camino se endereza hacia la torre
@@ -364,10 +393,19 @@ class Dibujo:
             self.cosa(cosa)
         x, y, _ = proyectar(p.ella.x, 0)
         self.pos_ella = (x, y - 110)
-        arriba = self.ella(p, x, y)
+        if p.estado == "entrando":
+            arriba = self.entrar(p, x, y)
+        else:
+            arriba = self.ella(p, x, y)
         for cosa in detras:
             self.cosa(cosa)
         self.dibujar_tigre(p)
+        if p.estado == "entrando":
+            self.texto("¡LA TORRE!", c.ANCHO / 2, 160, 96, (255, 220, 40))
+            negro = suave((0.45 - p.entrada) / 0.45)          # al cruzar la puerta, todo se oscurece
+            if negro > 0:
+                self.velo((0, 0, 0), int(255 * negro))
+            return
         self.etiqueta("J1 TÚ" if p.dos_jugadores else "TÚ", x, arriba - 15, c.AZUL)
         self.mover_particulas(dt)
         self.gritando(p)
@@ -376,6 +414,8 @@ class Dibujo:
             self.presentar(p)
         if p.estado == "intro":
             self.texto("¡CORRE!", c.ANCHO / 2, 250, 130, (255, 220, 40))
+        if 0.9 < p.progreso() < 0.97 and p.estado == "carrera":
+            self.texto("¡YA CASI! ¡LA TORRE!", c.ANCHO / 2, 160, 64, (255, 220, 40))
         if p.aviso_no_voltees > 0 and p.estado == "carrera":
             self.texto("¡NO VOLTEES! Primero llega a la torre", c.ANCHO / 2, 250, 48, c.ROJO)
         if self.reloj < self.mensaje_hasta:          # el letrero entra desde arriba con easing
@@ -417,8 +457,8 @@ class Dibujo:
             estado, color = "preparando...", (200, 190, 200)
             fraccion = 1 - p.recarga / max(p.recarga, p.recarga_total, 0.01)
             pygame.draw.rect(self.lienzo, c.NARANJA, (c.ANCHO - 300, 70, 268 * fraccion, 8), border_radius=4)
-        self.texto("J2" if p.dos_jugadores else "CPU", c.ANCHO - 280, 45, 28, c.NARANJA)
-        self.texto(estado, c.ANCHO - 150, 45, 28, color)
+        self.texto("J2" if p.dos_jugadores else "TIGRE", c.ANCHO - (280 if p.dos_jugadores else 262), 45, 28, c.NARANJA)
+        self.texto(estado, c.ANCHO - (150 if p.dos_jugadores else 130), 45, 28, color)
 
     def presentar(self, p):
         """La primera vez que aparece un potenciador, todo se detiene y un foco lo explica."""
@@ -626,6 +666,8 @@ class Dibujo:
         self.marcador_torre(p, arriba)
         if p.estado == "duda":
             self.velo((10, 10, 20), 90)
+            if p.duda > c.DURA_DUDA - 0.4:                # sale de la oscuridad de la puerta
+                self.velo((0, 0, 0), int(255 * (p.duda - (c.DURA_DUDA - 0.4)) / 0.4))
             caja = pygame.Rect(40, 575, c.ANCHO - 80, 120)
             pygame.draw.rect(self.lienzo, (250, 248, 240), caja, border_radius=22)
             pygame.draw.rect(self.lienzo, c.NEGRO, caja, 5, border_radius=22)
