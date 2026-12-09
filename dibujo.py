@@ -214,10 +214,10 @@ class Dibujo:
             pygame.draw.polygon(self.lienzo, PIEDRA_OSCURA, frente, max(1, int(3 * e)))
 
     def torre(self, p):
-        """Al final del camino se acerca la torre (la meta)."""
+        """Al final del camino se acerca la torre (la meta). Se detiene lejos para no tapar a nadie."""
         falta = (1 - p.progreso()) / 0.18                       # 1 = recien aparece, 0 = llego
-        x, y, e = proyectar(0, 16 + falta * 90)
-        self.sprite("caseta", x, y, 900 * e)
+        x, y, e = proyectar(0, 45 + falta * 80)
+        self.sprite("torre", x, y + 10 * e, (700 * e) // 24 * 24)      # tamano de 24 en 24: no se reescala cada cuadro
 
     def cosa(self, cosa):
         x, y, e = proyectar(cosa.carril, cosa.z)
@@ -275,7 +275,7 @@ class Dibujo:
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 45, y - 10, 90, 20))
         if p.invulnerable > 0 and int(self.reloj * 16) % 2:      # parpadea tras un golpe
             return y - 230 - sube
-        if p.giro > 0 or p.aviso_no_voltees > 0:
+        if p.aviso_no_voltees > 0:
             nombre, espejo = figuras["frente"], False
         elif p.ella.salto > 0:
             nombre, espejo = figuras["salta"], False
@@ -373,10 +373,6 @@ class Dibujo:
         if self.reloj < self.mensaje_hasta:          # el letrero entra desde arriba con easing
             entra = suave((self.reloj - (self.mensaje_hasta - 1.4)) / 0.25)
             self.texto(self.mensaje, c.ANCHO / 2, 150 + 50 * entra, 64, self.color_mensaje)
-        if p.estado == "cartel":
-            self.cartel(p)
-        elif p.estado == "duelo":
-            self.duelo(p)
 
     def marcador(self, p):
         # Jugador 1: sus vidas
@@ -487,33 +483,6 @@ class Dibujo:
             tam = q.tam * (0.4 + 0.6 * q.vida / q.total)
             pygame.draw.rect(self.lienzo, q.color, (q.x - tam / 2, q.y - tam / 2, tam, tam))   # cubitos: estilo voxel
 
-    def cartel(self, p):
-        """Todo se detiene un momento para explicar el final."""
-        self.velo((10, 10, 20), 170)
-        self.texto("¡LLEGASTE A LA TORRE!", c.ANCHO / 2, 170, 64, (255, 220, 40))
-        mitades = [(c.ANCHO / 2 - 300 * p.dos_jugadores, c.AZUL, "JUGADOR 1", "Mantén ESPACIO", "para voltear")]
-        if p.dos_jugadores:
-            mitades.append((c.ANCHO / 2 + 300, c.NARANJA, "JUGADOR 2", "Lánzate con S", "para impedirlo"))
-        for x, color, nombre, uno, dos in mitades:
-            caja = pygame.Rect(0, 0, 520, 230)
-            caja.center = (x, 380)
-            pygame.draw.rect(self.lienzo, color, caja, border_radius=24)
-            pygame.draw.rect(self.lienzo, c.BLANCO, caja, 5, border_radius=24)
-            self.texto(nombre, x, 310, 36)
-            self.texto(uno, x, 380, 64)
-            self.texto(dos, x, 445, 36)
-
-    def duelo(self, p):
-        caja = pygame.Rect(0, 0, 640, 76)
-        caja.center = (c.ANCHO / 2, 180)
-        pygame.draw.rect(self.lienzo, c.NEGRO, caja, border_radius=24)
-        if p.giro > 0:
-            lleno = caja.copy()
-            lleno.width = max(48, int(caja.width * p.giro / c.DURA_VOLTEAR))
-            pygame.draw.rect(self.lienzo, c.VERDE, lleno, border_radius=24)
-        self.texto("VOLTEANDO..." if p.giro > 0 else "J1: MANTÉN ESPACIO", c.ANCHO / 2, 181, 48)
-        self.texto(f"{math.ceil(max(0.0, p.tiempo_duelo))} s", c.ANCHO / 2, 245, 36, (255, 220, 40))
-
     # ---------- otras pantallas ----------
 
     def titulo(self, dos, record):
@@ -583,44 +552,198 @@ class Dibujo:
             self.texto("ESPACIO >>", c.ANCHO - 150, 680, 28, c.NEGRO, borde=False)
         self.texto("ENTER: saltar historia", c.ANCHO - 140, 24, 22)
 
-    def victoria(self, p, t, record):
-        """Volteo: el tigre se encoge hasta ser lo que siempre fue."""
-        self.reloj += 1 / c.FPS
+    # ---------- el final: tres voces hicieron al tigre, tres miradas lo deshacen ----------
+
+    RETRACTA = ("Yo solo vi una sombra...", "Yo le creí a él...", "Yo grité porque ellos gritaban...")
+    GRITAN = ("¡TIGRE!", "¡DETRÁS!", "¡NO VOLTEES!")
+
+    def globo(self, texto, x, y, tachado=False, tam=28):
+        ancho = self.fuentes[tam].size(texto)[0] + 34
+        caja = pygame.Rect(0, 0, ancho, tam + 30)
+        caja.midbottom = (max(ancho / 2 + 8, min(c.ANCHO - ancho / 2 - 8, x)), y)
+        pygame.draw.rect(self.lienzo, c.BLANCO, caja, border_radius=20)
+        pygame.draw.rect(self.lienzo, c.NEGRO, caja, 4, border_radius=20)
+        pygame.draw.polygon(self.lienzo, c.BLANCO, [(x - 10, caja.bottom - 3), (x + 10, caja.bottom - 3), (x, caja.bottom + 16)])
+        self.texto(texto, caja.centerx, caja.centery, tam, c.NEGRO, borde=False)
+        if tachado:
+            pygame.draw.line(self.lienzo, c.ROJO, (caja.left + 10, caja.centery), (caja.right - 10, caja.centery), 6)
+
+    def escenario_torre(self):
         self.poner_fondo(self.fondo)
-        if t < 1.2:
-            self.sprite("tigre_ruge", 640, 700, 620 * (1 - 0.15 * t))
-            self.texto("Volteaste...", c.ANCHO / 2, 90, 64)
-        elif t < 2.4:
-            self.sprite("sombra", 640, 700, 560 - 300 * (t - 1.2), alfa=200)
-            self.texto("...y la sombra se encogió...", c.ANCHO / 2, 90, 64)
+        self.sprite("torre", 640, 560, 470)
+        suelo = pygame.Surface((c.ANCHO, 190), pygame.SRCALPHA)
+        suelo.fill((*PIEDRA, 235))
+        self.lienzo.blit(suelo, (0, c.ALTO - 190))
+        for i in range(9):
+            pygame.draw.line(self.lienzo, JUNTA, (i * 160, c.ALTO - 190), (i * 160 - 60, c.ALTO), 3)
+        pygame.draw.line(self.lienzo, JUNTA, (0, c.ALTO - 95), (c.ANCHO, c.ALTO - 95), 3)
+
+    def tamano_tigre(self, miradas):
+        return (500, 360, 240, 150)[min(3, miradas)]
+
+    def torre_escena(self, p, dt):
+        """La duda y las tres miradas, en una sola escena donde se ve a los dos."""
+        self.reloj += dt
+        self.escenario_torre()
+        # Las tres personas que gritaron, arriba a la izquierda
+        for i, quien in enumerate(GRITONES):
+            x = 85 + i * 140
+            retracto = p.miradas > i
+            alto = 115 if retracto else 145               # al desmentirse se achican
+            self.sprite(quien, x, 410, alto)
+            self.globo(self.GRITAN[i], x, 410 - alto - 4 - 44 * (i % 2), tachado=retracto, tam=22)   # alternados: no se tapan
+        # El tigre: mas chico y mas palido con cada mirada; inhala antes de rugir
+        alto = self.tamano_tigre(p.miradas)
+        temblor = 0
+        if p.aviso > 0:
+            alto *= 1.06
+            brillo = pygame.Surface((alto * 1.4, alto * 1.4), pygame.SRCALPHA)
+            pygame.draw.circle(brillo, (*c.NARANJA, 90), (alto * 0.7, alto * 0.7), alto * 0.62)
+            self.lienzo.blit(brillo, (930 - alto * 0.7, 700 - alto * 1.1))
+        if p.rugido > 0:
+            alto *= 1.15
+            temblor = 8 * math.sin(self.reloj * 60)
+        self.sprite("tigre_ruge", 930 + temblor, 705, alto, alfa=(255, 225, 190, 150)[min(3, p.miradas)])
+        if p.rugido > 0:
+            self.texto("¡GRRRR!", 930, 705 - alto - 20, 64, c.NARANJA)
+        # Ella: de espaldas hasta que mira; despues mira por encima del hombro
+        figuras = self.quien()
+        sacude = 6 * math.sin(self.reloj * 50) if p.bloqueo > c.BLOQUEO_MIRADA - 0.3 else 0
+        nombre = figuras["frente"] if p.miradas > 0 or p.bloqueo > 0 else figuras["corre"][0]
+        arriba = self.sprite(nombre, 540 + sacude, 700, 360)
+        self.mover_particulas(dt)
+        if p.estado == "torre" and p.miradas and p.t_torre - p.t_mirada < 1.8:
+            # quien grito se desmiente: su frase sale grande, abajo
+            self.globo("«" + self.RETRACTA[p.miradas - 1] + "»", c.ANCHO / 2 + 120, 690, tam=36)
+        self.marcador_torre(p, arriba)
+        if p.estado == "duda":
+            self.velo((10, 10, 20), 90)
+            caja = pygame.Rect(40, 575, c.ANCHO - 80, 120)
+            pygame.draw.rect(self.lienzo, (250, 248, 240), caja, border_radius=22)
+            pygame.draw.rect(self.lienzo, c.NEGRO, caja, 5, border_radius=22)
+            etiqueta = pygame.Rect(70, 553, 80, 44)
+            pygame.draw.rect(self.lienzo, c.AZUL, etiqueta, border_radius=14)
+            self.texto("TÚ", etiqueta.centerx, etiqueta.centery + 1, 28, c.BLANCO, borde=False)
+            linea = "Tres voces lo dijeron..." if p.duda > 1.6 else "¿Y si ninguno de los tres lo vio de verdad?"
+            self.parrafo(linea, 80, 615, c.ANCHO - 200, 36, c.NEGRO)
+            self.texto("¡LLEGASTE A LA TORRE!", c.ANCHO / 2, 70, 64, (255, 220, 40))
+
+    def marcador_torre(self, p, arriba):
+        if p.estado != "torre":
+            return
+        # Tres ojos: cuantas veces ya lo miro
+        self.texto("MÍRALO 3 VECES", c.ANCHO / 2, 36, 36, (255, 220, 40))
+        for i in range(c.MIRADAS):
+            x = c.ANCHO / 2 + (i - 1) * 90
+            lleno = p.miradas > i
+            pygame.draw.ellipse(self.lienzo, c.BLANCO if lleno else (70, 65, 80), (x - 34, 66, 68, 40))
+            pygame.draw.ellipse(self.lienzo, c.NEGRO, (x - 34, 66, 68, 40), 4)
+            if lleno:
+                pygame.draw.circle(self.lienzo, c.AZUL, (x, 86), 13)
+        # Tiempo que le queda: una barra que se vacia
+        resto = max(0.0, 1 - p.t_torre / c.TIEMPO_TORRE)
+        pygame.draw.rect(self.lienzo, (70, 65, 80), (c.ANCHO / 2 - 140, 118, 280, 10), border_radius=5)
+        pygame.draw.rect(self.lienzo, c.ROJO if resto < 0.35 else c.BLANCO, (c.ANCHO / 2 - 140, 118, 280 * resto, 10), border_radius=5)
+        # Que hacer ahora mismo, sobre su cabeza
+        if p.rugido > 0:
+            self.texto("¡ESPERA!", 540, arriba - 40, 64, c.ROJO)
+        elif p.bloqueo <= 0:
+            latido = 1 + 0.08 * math.sin(self.reloj * 10)
+            caja = pygame.Rect(0, 0, 230 * latido, 64 * latido)
+            caja.center = (540, arriba - 50)
+            pygame.draw.rect(self.lienzo, c.BLANCO, caja.inflate(8, 8), border_radius=14)
+            pygame.draw.rect(self.lienzo, c.AZUL, caja, border_radius=12)
+            self.texto("ESPACIO", 540, arriba - 49, 36, c.BLANCO, borde=False)
+            if p.miradas == 0:
+                self.texto("¡AHORA SÍ: VOLTEA!", 540, arriba - 110, 48, (255, 220, 40))
+        if p.dos_jugadores:
+            self.panel(pygame.Rect(c.ANCHO - 330, 150, 314, 80))
+            self.texto("J2 [S] RUGE", c.ANCHO - 173, 175, 28, c.NARANJA)
+            self.texto("si te mira, se asusta", c.ANCHO - 173, 208, 22)
+
+    def victoria(self, p, t, record):
+        """La tercera mirada: el tigre salta, se convierte en gatito en el aire y cae a sus pies."""
+        self.reloj += 1 / c.FPS
+        self.escenario_torre()
+        figuras = self.quien()
+        self.sprite(figuras["frente"], 450, 700, 360)
+        if t < 1.0:                                     # el salto: tigre y gatito se alternan mientras se encoge
+            k = suave(min(1.0, max(0.0, (t - 0.3) / 0.7)))
+            x, pies = 930 + (620 - 930) * k, 705 - 220 * math.sin(math.pi * k)
+            alto = 240 + (110 - 240) * k
+            nombre = "tigre_lanza" if t < 0.3 or int(t / 0.08) % 2 else "gatito"
+            self.sprite(nombre, x, pies, alto)
+            if 0.3 <= t < 0.32:
+                self.chispas(x, pies - alto / 2, c.NARANJA, 50, 600, 12)
         else:
-            self.sprite(self.quien()["frente"], 430, 650, 360)
-            rebote = 10 * abs(math.sin(self.reloj * 5))
-            self.sprite("gatito", 800, 650 - rebote, 200)
-            self.confeti()
-            self.mover_particulas(1 / c.FPS)
-            self.texto("¡Era un gatito!", c.ANCHO / 2, 90, 96, (255, 220, 40))
-            self.resultado(p, 620)
-            self.texto("Tres voces no hacen un tigre real.", c.ANCHO / 2, 175, 48)
+            rebote = 10 * abs(math.sin(self.reloj * 6)) if t > 1.6 else 0
+            self.sprite("gatito", 620, 705 - rebote, 120)
+            if 1.1 < t < 2.2:
+                self.texto("...miau", 640, 540, 36)
+        if t < 0.3:                                     # fogonazo blanco
+            self.velo((255, 255, 255), int(255 * (1 - t / 0.3)))
+        if t > 1.6:
+            self.confeti(4)
+            entra = suave((t - 1.6) / 0.3)
+            self.texto("¡ERA UN GATITO!", c.ANCHO / 2, 40 + 50 * entra, 96, (255, 220, 40))
+        self.mover_particulas(1 / c.FPS)
+        # Las tres personas, avergonzadas
+        frases = ("Yo solo repetí...", "Yo le creí a él...", "¡Ay, mi michi! Ahí estabas.")
+        for i, quien in enumerate(GRITONES):
+            desde = 2.2 + i * 0.9
+            if t < desde:
+                continue
+            entra = suave((t - desde) / 0.35)
+            x = 820 + i * 170 + (1 - entra) * 500
+            self.sprite(quien, x, 705, 250)
+            habla = t < 5.2 and (i == 2 or t < desde + 0.9)     # una frase a la vez
+            if habla:
+                self.globo(frases[i], x, 705 - 260, tam=28)
+        if t > 5.2:
+            self.panel(pygame.Rect(140, 170, c.ANCHO - 280, 150))
+            self.texto("Que lo digan tres no lo hace verdad.", c.ANCHO / 2, 215, 48)
             if p.dos_jugadores:
-                self.texto("GANÓ JUGADOR 1", c.ANCHO / 2, 235, 36, c.AZUL)
-            self.texto(f"{p.t:.1f} s   |   récord {record:.1f} s   |   ENTER: otra vez", c.ANCHO / 2, 690, 28)
+                self.texto("GANA J1: miró con sus propios ojos", c.ANCHO / 2, 280, 36, c.AZUL)
+            else:
+                self.texto(f"{p.t:.1f} s   |   récord {record:.1f} s", c.ANCHO / 2, 280, 36)
+            self.resultado(p, 365)
+            self.texto("ENTER: otra vez", c.ANCHO / 2, 415, 28)
+        elif p.dos_jugadores and t > 4.0:
+            self.globo("J2: Miau. Ustedes me hicieron grande.", 620, 560, tam=28)
 
     def derrota(self, p, t):
         self.reloj += 1 / c.FPS
-        self.poner_fondo(self.fondo)
-        self.velo((80, 0, 10), 120)
-        self.sprite("tigre_ruge", 860, 710, 300 + 300 * min(1.0, t * 2))
-        self.sprite(self.quien()["frente"], 360, 670, 360)
-        self.texto("No te atreviste a voltear" if p.vidas > 0 else "¡TE ALCANZÓ!", c.ANCHO / 2, 90, 96, c.ROJO)
-        self.texto("¿O solo era un rumor?", c.ANCHO / 2, 175, 48)
-        if p.dos_jugadores:
-            self.texto("GANÓ JUGADOR 2: EL TIGRE", c.ANCHO / 2, 235, 36, c.NARANJA)
-        if p.vidas <= 0:                                # el "casi": cuanto le falto
-            self.texto(f"Te faltaba {round((1 - p.progreso()) * 100)}% para la torre", c.ANCHO / 2, 290, 48, (255, 220, 40))
-        self.resultado(p, 620)
+        if p.como_perdio == "vidas":
+            self.poner_fondo(self.fondo)
+            self.velo((80, 0, 10), 120)
+            if t < 1.6:
+                self.sprite("tigre_ruge", 760, 720, 320 + 300 * suave(t / 0.5))
+                self.texto("¡TE ALCANZÓ!", c.ANCHO / 2, 90, 96, c.ROJO)
+            else:                                       # se prende la luz: era un gatito
+                if t < 1.9:
+                    self.velo((0, 0, 0), 255)
+                    self.texto("Miau.", c.ANCHO / 2, c.ALTO / 2, 64)
+                    return
+                self.sprite("gatito", 760, 700, 150)
+                self.sprite(self.quien()["frente"], 420, 690, 340)
+                self.texto("...¿era un gatito?", c.ANCHO / 2, 90, 64, (255, 220, 40))
+                self.texto("Si nadie voltea, el rumor sigue corriendo.", c.ANCHO / 2, 170, 36)
+                self.texto(f"Te faltaba {round((1 - p.progreso()) * 100)}% para la torre", c.ANCHO / 2, 225, 36, c.BLANCO)
+        else:                                           # no se atrevio a mirar: ahora repite el rumor
+            self.escenario_torre()
+            self.sprite("sombra", 900, 720, 520 + 200 * suave(t / 1.0), alfa=210)
+            arriba = self.sprite(self.quien()["frente"], 420, 700, 340)
+            if t > 0.8:
+                self.globo("¡HAY UN TIGRE! ¡NO VOLTEES!", 420, arriba - 10, tam=28)
+            self.texto("No te atreviste a voltear", c.ANCHO / 2, 70, 64, c.ROJO)
+            if t > 1.4:
+                self.texto("Ahora tú eres la cuarta voz.", c.ANCHO / 2, 140, 48, (255, 220, 40))
+        if p.dos_jugadores and t > 1.9:
+            self.texto("GANA J2: el rumor", c.ANCHO / 2, 290, 36, c.NARANJA)
+        if t > 1.9:
+            self.resultado(p, 640)
         if t > 1:
-            self.texto("ENTER: otra vez", c.ANCHO / 2, 690, 28)
+            self.texto("ENTER: otra vez", c.ANCHO / 2, 695, 28)
 
     def resultado(self, p, y):
         """El camino en 10 cuadritos: verde = sin golpes, rojo = te golpearon. Para comparar con el salon."""

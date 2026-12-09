@@ -23,11 +23,12 @@ LETREROS = {
     "mentira": ("¡ES MENTIRA! El tigre se encoge", c.AZUL),
     "quitado": ("¡Le quitaste el megáfono al tigre!", c.AZUL),
     "megafono": ("¡El tigre tiene el megáfono!", c.NARANJA),
+    "susto": ("¡SUSTO! Espera a que deje de rugir", c.NARANJA),
 }
 # Chispas de colores: donde salen y de que color
 CHISPAS = {"corazon": c.ROJO, "escudo": c.AZUL, "mentira": c.AZUL, "quitado": c.NARANJA,
            "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA}
-TEMBLOR = {"choque": 14, "zarpazo": 20, "tigre_choque": 8, "voz": 12, "rugido": 16}
+TEMBLOR = {"choque": 14, "zarpazo": 20, "tigre_choque": 8, "voz": 12, "rugido": 16, "mirada": 10, "susto": 22}
 LETRAS_POR_SEGUNDO = 45
 
 
@@ -116,8 +117,11 @@ class Juego:
 
     def tecla_partida(self, k):
         p = self.partida
+        if p.estado == "victoria" and p.dos_jugadores and k == pygame.K_s:
+            self.sonidos.tocar("miau")                 # J2 era el gatito: puede maullar
+            self.dibujo.chispas(620, 640, c.NARANJA, 12, 300)
         if p.estado in ("victoria", "derrota"):
-            if k == pygame.K_RETURN and self.t_final > (5 if p.estado == "victoria" else 1):
+            if k == pygame.K_RETURN and self.t_final > (5.2 if p.estado == "victoria" else 1):
                 self.empezar()
             elif k == pygame.K_ESCAPE:
                 self.escena = "titulo"
@@ -130,7 +134,7 @@ class Juego:
         elif k == pygame.K_UP:
             p.saltar()
         elif k == pygame.K_SPACE:
-            p.voltear(True)
+            p.voltear()
         elif p.dos_jugadores and k == pygame.K_a:
             p.mover_tigre(-1)
         elif p.dos_jugadores and k == pygame.K_d:
@@ -155,9 +159,11 @@ class Juego:
             return
         p = self.partida
         p.actualizar(dt)
-        if p.estado in ("intro", "carrera", "cartel", "duelo"):
+        if p.estado in ("intro", "carrera"):
             capas = 1 + int(p.progreso() * 3)          # cada tercio del camino suma una capa
-            self.sonidos.nivel_musica(capas, 0.2 if p.estado == "cartel" else 0.55)
+            self.sonidos.nivel_musica(capas)
+        elif p.estado in ("duda", "torre"):            # en la torre la musica baja: queda el latido
+            self.sonidos.nivel_musica(1 + (p.miradas == 0), 0.3)
         if p.estado == "carrera" and p.ella.salto <= 0 and p.t >= self.proximo_paso:
             self.sonidos.tocar("paso", 0.5)
             self.proximo_paso = p.t + 14 / p.velocidad()
@@ -196,6 +202,10 @@ class Juego:
         elif self.escena == "historia":
             h = self.historia
             d.historia(h.escena, h.linea, int(h.letras), self.dos_jugadores)
+        elif p.estado in ("duda", "torre"):
+            d.torre_escena(p, 0 if self.escena == "pausa" else dt)
+            if self.escena == "pausa":
+                d.pausa()
         elif p.estado == "victoria":
             d.victoria(p, self.t_final, self.record)
         elif p.estado == "derrota":
@@ -226,8 +236,6 @@ def main():
                     pygame.display.toggle_fullscreen()
                 else:
                     juego.tecla(evento.key)
-            elif evento.type == pygame.KEYUP:
-                juego.soltar(evento.key)
         juego.actualizar(dt)
         juego.dibujar(dt)
         pygame.display.flip()
