@@ -75,6 +75,7 @@ class Partida:
         self.escudo = self.megafono = False
         self.carga = 0.0                # > 0 mientras el tigre se prepara para lanzarse
         self.rugiendo = False           # el zarpazo de ahora cae en los 3 carriles
+        self.objetivo = 0               # carril donde va a caer el zarpazo
         self.recarga_total = 1.0
         # En la torre
         self.miradas = self.sustos = 0
@@ -157,12 +158,13 @@ class Partida:
         self.eventos.append("inhala")
         return True
 
-    def atacar(self):
-        """J2 (S). En la carrera se lanza; en la torre ruge."""
+    def atacar(self, lado=0):
+        """J2. S se lanza de frente; Q y E, en diagonal al carril de al lado. En la torre, ruge."""
         if self.estado == "torre":
             return self.rugir(c.AVISO_RUGIDO_J2)
         if not self.puede_atacar():
             return False
+        self.objetivo = max(-1, min(1, self.tigre.carril + lado))
         self.rugiendo, self.megafono = self.megafono, False
         self.carga = c.CARGA_RUGIDO if self.rugiendo else c.CARGA
         self.eventos.append("rugido" if self.rugiendo else "carga")
@@ -355,7 +357,7 @@ class Partida:
             return
         self.golpe_visible = 0.25
         # Saltar esquiva el zarpazo: asi siempre hay salida, aunque los otros carriles esten tapados
-        en_su_carril = self.rugiendo or self.tigre.carril == self.ella.carril
+        en_su_carril = self.rugiendo or self.objetivo == self.ella.carril
         acerto = en_su_carril and not self.ella.en_el_aire() and self._golpear("zarpazo")
         recarga = max(0.6, c.RECARGA - c.RECARGA_POR_VOZ * self.voces)
         self.recarga = self.recarga_total = recarga + (0 if acerto else c.RECARGA_SI_FALLA)

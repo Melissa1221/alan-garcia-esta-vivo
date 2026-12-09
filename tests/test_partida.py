@@ -94,6 +94,15 @@ def test_zarpazo_pega_solo_en_su_carril():
     assert p.vidas == c.VIDAS - 1
 
 
+def test_zarpazo_en_diagonal():
+    p = en_carrera()
+    p.tigre.carril, p.ella.carril = 0, 1
+    assert p.atacar(1)
+    p.tigre.carril = -1                 # aunque se mueva despues, cae donde apunto
+    pasar(p, c.CARGA + 0.05)
+    assert p.vidas == c.VIDAS - 1
+
+
 def test_saltar_esquiva_el_zarpazo():
     p = en_carrera()
     p.tigre.carril = p.ella.carril = 0
