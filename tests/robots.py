@@ -22,7 +22,10 @@ class RobotElla:
         self.espera = self.azar.uniform(0.6, 1.4) * self.reflejo
         yo = p.ella.carril
         if p.estado == "duelo":                 # en la torre: voltear si el tigre no esta por caerle
-            if p.carga > 0 and p.tigre.carril == yo:
+            if p.rugiendo and 0 < p.carga < 0.45:
+                p.voltear(False)
+                p.saltar()
+            elif p.carga > 0 and p.tigre.carril == yo:
                 p.voltear(False)
                 p.mover(-1 if yo > 0 else 1)
             else:
@@ -31,8 +34,11 @@ class RobotElla:
         ven = [x for x in p.cosas if 0 < x.z < p.velocidad() * 0.9]
         peligro = {k: 0.0 for k in CARRILES}
         for x in ven:
-            peligro[x.carril] += 2 if x.tipo in c.BAJOS else 6
-        if p.carga > 0:
+            if x.tipo in c.PREMIOS:
+                peligro[x.carril] -= 3          # los potenciadores atraen
+            else:
+                peligro[x.carril] += 2 if x.tipo in c.BAJOS else 6
+        if p.carga > 0 and not p.rugiendo:
             peligro[p.tigre.carril] += 7
         peligro[p.tigre.carril] += 1
         meta = min(CARRILES, key=lambda k: (peligro[k] + abs(k - yo) * 0.5))
@@ -40,7 +46,7 @@ class RobotElla:
             p.mover(1 if meta > yo else -1)
         yo = p.ella.carril
         pronto = [x for x in ven if x.carril == yo and x.tipo in c.BAJOS and x.z < p.velocidad() * 0.4]
-        if pronto:
+        if pronto or (p.rugiendo and 0 < p.carga < 0.45):
             p.saltar()
 
 

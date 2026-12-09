@@ -4,10 +4,12 @@ from robots import DT, RobotElla, RobotTigre, jugar
 
 
 def en_carrera(**cambios):
-    p = Partida(dos_jugadores=True, semilla=1)
-    p.estado, p.t, p.proxima_fila = "carrera", 20.0, 9999
+    p = Partida(dos_jugadores=True, semilla=1, vistos=set(c.PREMIOS))
+    p.estado, p.t, p.proxima_fila, p.proximo_premio = "carrera", 20.0, 9999, 9999
     for nombre, valor in cambios.items():
         setattr(p, nombre, valor)
+    if "voces" not in cambios:      # las voces que ya habrian gritado en ese punto del camino
+        p.voces = sum(p.progreso() >= g for g in c.GRITOS)
     return p
 
 
@@ -143,3 +145,56 @@ def test_las_partidas_terminan_a_tiempo():
     for semilla in range(20):
         p = jugar(RobotElla(0.3, semilla), RobotTigre(0.3, semilla), semilla)
         assert p.estado in ("victoria", "derrota") and p.t < 120
+
+
+def test_tres_gritos_hacen_crecer_al_tigre():
+    p = en_carrera(recorrido=c.META * 0.249)
+    pasar(p, 0.5)
+    assert p.voces == 1 and "voz" in p.eventos
+    p.recorrido = c.META * 0.8
+    pasar(p, 0.5)
+    assert p.voces == 3
+
+
+def test_corazon_escudo_y_mentira():
+    p = en_carrera(vidas=3)
+    poner(p, "corazon")
+    pasar(p, 0.5)
+    assert p.vidas == 4
+    poner(p, "escudo")
+    pasar(p, 0.5)
+    poner(p, "caseta")
+    pasar(p, 0.5)
+    assert p.vidas == 4 and not p.escudo and "escudo_roto" in p.eventos
+    p = en_carrera(voces=2)
+    poner(p, "mentira")
+    pasar(p, 0.5)
+    assert p.voces == 1 and not p.puede_atacar()
+
+
+def test_megafono_ruge_en_los_tres_carriles_y_ella_puede_quitarselo():
+    p = en_carrera()
+    p.ella.carril, p.tigre.carril = 1, 0
+    poner(p, "megafono", 0)
+    pasar(p, 1.0)
+    assert p.megafono
+    p.recarga = 0
+    p.atacar()
+    pasar(p, c.CARGA_RUGIDO + 0.05)
+    assert p.vidas == c.VIDAS - 1
+    p = en_carrera()
+    poner(p, "megafono", 0)
+    pasar(p, 1.0)
+    assert not p.megafono and "quitado" in p.eventos
+
+
+def test_cada_potenciador_se_explica_una_sola_vez():
+    vistos = set()
+    p = Partida(semilla=1, vistos=vistos)
+    p.estado, p.t = "carrera", 20.0
+    poner(p, "corazon", segundos=0.6)
+    pasar(p, 0.05)
+    assert p.presentando is not None and "corazon" in vistos
+    t = p.t
+    pasar(p, 1.0)
+    assert p.t == t          # el juego se detiene mientras explica

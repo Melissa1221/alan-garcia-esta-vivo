@@ -27,7 +27,7 @@ TIEMPO_CARRIL = 0.12
 DURA_SALTO, ATERRIZAJE = 0.62, 0.18        # tras caer no se puede saltar de inmediato
 
 # Vidas y golpes
-VIDAS = 5
+VIDAS = 4
 INVULNERABLE, FRENO = 1.0, 0.35
 MAREO = 1.2            # el tigre se marea si choca con algo: no puede lanzarse
 
@@ -48,9 +48,27 @@ FILAS = (
 CADA_FILA, CADA_FILA_MIN = 1.9, 1.15        # segundos entre filas; baja con la partida
 
 # El tigre se lanza sobre el carril donde esta
-CARGA = 0.5            # aviso (el carril se pinta): da tiempo a reaccionar a quien recien juega
+CARGA = 0.45           # aviso (el carril se pinta): da tiempo a reaccionar a quien recien juega
 RECARGA = 1.6          # segundos antes de poder lanzarse otra vez
 RECARGA_SI_FALLA = 0.4 # castigo por lanzarse sin pensar
+
+# Los tres gritos: al pasar estos puntos del camino alguien grita "¡tigre!" y el tigre crece
+GRITOS = (0.25, 0.5, 0.75)
+RECARGA_POR_VOZ = 0.2          # cada voz hace al tigre mas agresivo
+SIN_ZARPAZOS = 8.0             # los primeros segundos el tigre no ataca: equivocarse cuesta poco
+
+# Potenciadores. Azul = ayuda a J1. Naranja = ayuda al tigre (J1 puede agarrarlo para quitarselo)
+PARA_ELLA = ("corazon", "escudo", "mentira")
+PARA_TIGRE = ("megafono",)
+PREMIOS = PARA_ELLA + PARA_TIGRE
+PRIMEROS_PREMIOS = ((7.0, "corazon"), (14.0, "megafono"), (21.0, "escudo"), (28.0, "mentira"))
+CADA_PREMIO = 10.0             # despues de presentarlos todos, uno al azar cada tanto
+PRESENTAR = 2.2                # la primera vez que aparece cada uno, el juego se detiene a explicarlo
+PRESENTAR_A = 38.0             # distancia a la que se detiene
+MENTIRA = 4.0                  # segundos que el tigre queda confundido
+CARGA_RUGIDO = 0.75            # con el megafono, el zarpazo cae en los 3 carriles: hay que saltar
+HITSTOP = 0.07                 # congelado breve al agarrar algo o recibir un golpe
+BUFFER_SALTO = 0.12            # saltar un instante antes de poder igual cuenta
 
 # El tigre de la computadora (modo 1 jugador): segundos que tarda en decidir
 IA_REFLEJO = (0.4, 0.7)
