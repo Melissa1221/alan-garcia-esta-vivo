@@ -194,16 +194,29 @@ class Dibujo:
             pygame.draw.line(self.lienzo, JUNTA, proyectar(-1.6, z)[:2], proyectar(1.6, z)[:2], 3)
         for k in (-0.5, 0.5):
             pygame.draw.lines(self.lienzo, JUNTA, False, borde(k), 3)
-        if p.progreso() > 0.82:
-            self.torre(p)
+        # La torre va en su lugar: detras de los bloques cercanos y delante de los lejanos
+        z_torre = self.z_torre(p)
         for lado in (-1, 1):
-            self.almenas(lado, borde)
+            pygame.draw.polygon(self.lienzo, PIEDRA_OSCURA, borde(lado * 1.6) + borde(lado * 2.1)[::-1])
+            self.almenas(lado, z_torre, 999)
+        if z_torre < 999:
+            x, y, e = proyectar(0, z_torre)
+            self.sprite("torre", x, y + 10 * e, (1100 * e) // 24 * 24)      # tamano de 24 en 24: no se reescala cada cuadro
+        for lado in (-1, 1):
+            self.almenas(lado, -99, z_torre)
 
-    def almenas(self, lado, borde):
+    def z_torre(self, p):
+        """Al final del camino se acerca la torre (la meta). Se detiene lejos para no tapar a nadie."""
+        if p.progreso() < 0.82:
+            return 999
+        return 45 + (1 - p.progreso()) / 0.18 * 80
+
+    def almenas(self, lado, desde, hasta):
         """El muro a cada lado de la pista, con bloques que pasan (se ven como cubos)."""
         dentro, fuera = lado * 1.6, lado * 2.1
-        pygame.draw.polygon(self.lienzo, PIEDRA_OSCURA, borde(dentro) + borde(fuera)[::-1])
         for z in sorted(((i * 5 - self.avance) % 175 - 10 for i in range(35)), reverse=True):
+            if not desde <= z < hasta:
+                continue
             x1, y1, e = proyectar(dentro, z)
             x2, _, _ = proyectar(fuera, z)
             alto, tapa = 75 * e, 9 * e
@@ -212,12 +225,6 @@ class Dibujo:
             pygame.draw.polygon(self.lienzo, PIEDRA, frente)
             pygame.draw.polygon(self.lienzo, PIEDRA_CLARA, arriba)
             pygame.draw.polygon(self.lienzo, PIEDRA_OSCURA, frente, max(1, int(3 * e)))
-
-    def torre(self, p):
-        """Al final del camino se acerca la torre (la meta). Se detiene lejos para no tapar a nadie."""
-        falta = (1 - p.progreso()) / 0.18                       # 1 = recien aparece, 0 = llego
-        x, y, e = proyectar(0, 45 + falta * 80)
-        self.sprite("torre", x, y + 10 * e, (700 * e) // 24 * 24)      # tamano de 24 en 24: no se reescala cada cuadro
 
     def cosa(self, cosa):
         x, y, e = proyectar(cosa.carril, cosa.z)
@@ -347,6 +354,7 @@ class Dibujo:
         if p.estado in ("intro", "carrera"):
             self.avance += dt * p.velocidad()
         fuerza = min(1.0, max(0.0, (p.t - 4) / 15))
+        fuerza *= 1 - suave((p.progreso() - 0.78) / 0.1)       # al final el camino se endereza hacia la torre
         camino["curva"] = 0.1 * fuerza * math.sin(self.avance / 330)
         camino["subida"] = 0.03 * fuerza * math.sin(self.avance / 210)
         self.escenario(p)
@@ -624,7 +632,7 @@ class Dibujo:
             etiqueta = pygame.Rect(70, 553, 80, 44)
             pygame.draw.rect(self.lienzo, c.AZUL, etiqueta, border_radius=14)
             self.texto("TÚ", etiqueta.centerx, etiqueta.centery + 1, 28, c.BLANCO, borde=False)
-            linea = "Tres voces lo dijeron..." if p.duda > 1.6 else "¿Y si ninguno de los tres lo vio de verdad?"
+            linea = "Me dijeron: no voltees..." if p.duda > 1.6 else "¿Y si ninguno de los tres lo vio de verdad?"
             self.parrafo(linea, 80, 615, c.ANCHO - 200, 36, c.NEGRO)
             self.texto("¡LLEGASTE A LA TORRE!", c.ANCHO / 2, 70, 64, (255, 220, 40))
 
