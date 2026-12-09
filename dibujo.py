@@ -1,25 +1,27 @@
-"""Dibuja la partida. Version prototipo: solo figuras simples, sin imagenes."""
+"""Todo lo que se ve. Las reglas viven en partida.py; aqui solo se dibuja su estado.
+
+Las figuras (arte/sprites) se generaron con IA en estilo voxel y se recortaron con
+nuestro propio filtro (quitar el fondo verde). La pista, la perspectiva y las
+animaciones se calculan aqui con codigo.
+"""
 
 import math
 import random
+from pathlib import Path
 
 import pygame
 
 import config as c
+from historia import ESCENAS
 
-NOMBRES_VOZ = ("gorra", "audifonos", "paraguas")
+SPRITES = Path(__file__).parent / "arte" / "sprites"
 
-ROJO = (225, 45, 60)
-AZUL_PORCELANA, MADERA = (45, 80, 150), (120, 80, 45)
-MOCHILA, GUINDA = (24, 23, 24), (150, 20, 35)
-# La Muralla China en tinta: piedra, cerros en aguada y faroles bermellon
-PIEDRA, PIEDRA_OSCURA, BERMELLON = (205, 190, 165), (150, 135, 112), (200, 50, 35)
-CERROS = ((214, 204, 184), (188, 177, 157), (160, 150, 132))
+# La pista de piedra de la Muralla, con sus almenas
+PIEDRA, PIEDRA_OSCURA, PIEDRA_CLARA, JUNTA = (200, 194, 182), (140, 133, 124), (228, 222, 210), (172, 165, 152)
 
-# Verde = prueba. Azul = ayuda a ella. Naranja = ayuda al tigre.
-PREMIOS = {"prueba": (c.VERDE, "PRUEBA"), "testigo": (c.AZUL, "TESTIGO"), "tapones": (c.AZUL, "TAPONES"), "corazon": (c.AZUL, "VALOR"),
-           "megafono": (c.NARANJA, "RUGIDO"), "garra": (c.NARANJA, "GARRA")}
-
+# Altura en pixeles de cada obstaculo cuando esta pegado a la corredora (z = 0)
+ALTO_COSA = {"jarron": 135, "sacos": 120, "barricada": 125, "caseta": 320}
+COLOR_NOMBRE = {"TU": c.AZUL, "TIGRE": c.NARANJA, "REY": (200, 150, 20), "MINISTRO": (160, 30, 40)}
 
 camino = {"curva": 0.0, "subida": 0.0}
 
@@ -38,346 +40,227 @@ def proyectar(carril, z):
     return x, y, escala
 
 
+class Imagenes:
+    """Carga cada PNG una vez y guarda sus versiones escaladas para no recalcularlas."""
+
+    def __init__(self):
+        self.originales = {f.stem: pygame.image.load(str(f)).convert_alpha() for f in SPRITES.glob("*.png")}
+        self.cache = {}
+
+    def get(self, nombre, alto, espejo=False):
+        alto = max(4, int(alto) // 4 * 4)          # de 4 en 4 pixeles: menos versiones en memoria
+        clave = (nombre, alto, espejo)
+        if clave not in self.cache:
+            img = self.originales[nombre]
+            ancho = max(1, round(img.get_width() * alto / img.get_height()))
+            img = pygame.transform.smoothscale(img, (ancho, alto))
+            self.cache[clave] = pygame.transform.flip(img, True, False) if espejo else img
+        return self.cache[clave]
+
+    def cubrir(self, nombre):
+        """El fondo escalado para cubrir toda la pantalla."""
+        img = self.originales[nombre]
+        escala = max(c.ANCHO / img.get_width(), c.ALTO / img.get_height())
+        return pygame.transform.smoothscale(img, (round(img.get_width() * escala), round(img.get_height() * escala)))
+
+
 class Dibujo:
     def __init__(self, pantalla):
         self.personaje = "chica"
         self.pantalla = pantalla
         self.lienzo = pygame.Surface((c.ANCHO, c.ALTO))
-        self.fuentes = {t: pygame.font.Font(None, t) for t in (30, 40, 54, 80, 170)}
-        self.temblor = 0.0
-        self.avance = 0.0
-        self.reloj = 0.0
-        self.mensaje, self.mensaje_hasta, self.color_mensaje = "", 0.0, c.VERDE
+        self.img = Imagenes()
+        self.fondo, self.inicio = self.img.cubrir("fondo"), self.img.cubrir("inicio")
+        self.antiguo = self.fondo.copy()                     # la misma Muralla, en sepia: el pasado
+        sepia = pygame.Surface(self.antiguo.get_size(), pygame.SRCALPHA)
+        sepia.fill((150, 100, 40, 140))
+        self.antiguo.blit(sepia, (0, 0))
+        nombre = pygame.font.match_font("arialroundedmtbold,arialrounded,verdana,arial")
+        self.fuentes = {t: pygame.font.Font(nombre, t) for t in (22, 28, 36, 48, 64, 96, 130)}
+        self.temblor = self.avance = self.reloj = 0.0
+        self.mensaje, self.mensaje_hasta, self.color_mensaje = "", 0.0, c.BLANCO
 
     # ---------- piezas basicas ----------
 
-    def texto(self, texto, x, y, tam=40, color=c.TINTA):
-        imagen = self.fuentes[tam].render(texto, True, color)
+    def texto(self, texto, x, y, tam=36, color=c.BLANCO, borde=True):
+        """Texto centrado con borde oscuro, para que se lea sobre cualquier fondo."""
+        fuente = self.fuentes[tam]
+        if borde:
+            sombra = fuente.render(texto, True, c.NEGRO)
+            g = max(2, tam // 14)
+            for dx, dy in ((-g, 0), (g, 0), (0, -g), (0, g), (-g, -g), (g, g), (-g, g), (g, -g)):
+                self.lienzo.blit(sombra, sombra.get_rect(center=(x + dx, y + dy)))
+        imagen = fuente.render(texto, True, color)
         self.lienzo.blit(imagen, imagen.get_rect(center=(x, y)))
 
-    def globo(self, texto, x, y):
-        ancho = self.fuentes[54].size(texto)[0] + 50
-        x = max(ancho / 2 + 10, min(c.ANCHO - ancho / 2 - 10, x))
-        caja = pygame.Rect(0, 0, ancho, 70)
-        caja.center = (x, y)
-        pygame.draw.rect(self.lienzo, c.NARANJA, caja, border_radius=20)
-        self.texto(texto, x, y, 54, c.CREMA)
-
-    def tecla(self, letra, x, y, encendida=True, color=c.TINTA):
-        caja = pygame.Rect(0, 0, 64 if len(letra) < 3 else 170, 64)
-        caja.center = (x, y)
-        pygame.draw.rect(self.lienzo, color if encendida else c.GRIS_CLARO, caja, border_radius=12)
-        if letra in "<>^":
-            puntos = {"<": [(-14, 0), (10, -14), (10, 14)], ">": [(14, 0), (-10, -14), (-10, 14)],
-                      "^": [(0, -14), (-14, 10), (14, 10)]}[letra]
-            pygame.draw.polygon(self.lienzo, c.CREMA, [(x + dx, y + dy) for dx, dy in puntos])
-        else:
-            self.texto(letra, x, y, 40, c.CREMA if encendida else c.GRIS)
-
-    def persona(self, x, y, e, cuerpo=c.GRIS, quien=None, grita=False, mochila=False, frente=True):
-        """(x, y) son los pies; e es la escala."""
-        paso = math.sin(self.reloj * 14) * 16 * e
-        for lado in (-1, 1):
-            pygame.draw.line(self.lienzo, c.TINTA, (x + 10 * lado * e, y - 60 * e),
-                             (x + 14 * lado * e, y - max(0, paso * lado)), max(2, int(13 * e)))
-        pygame.draw.rect(self.lienzo, cuerpo, (x - 27 * e, y - 130 * e, 54 * e, 75 * e), border_radius=int(10 * e))
-        pygame.draw.circle(self.lienzo, c.TINTA if not frente else (205, 160, 125), (x, y - 153 * e), 24 * e)
-        if mochila and frente:      # de frente solo se ven los tirantes
-            for s in (-1, 1):
-                pygame.draw.line(self.lienzo, MOCHILA, (x + s * 14 * e, y - 128 * e), (x + s * 18 * e, y - 75 * e), max(2, int(8 * e)))
-        elif mochila:
-            self.mochila(x, y, e)
-        if mochila:
-            self.pelo(x, y, e, frente, paso)
-        if grita:
-            pygame.draw.circle(self.lienzo, c.TINTA, (x, y - 145 * e), 8 * e)
-        if quien == "gorra":
-            pygame.draw.rect(self.lienzo, c.TINTA, (x - 26 * e, y - 180 * e, 62 * e, 18 * e))
-        elif quien == "audifonos":
-            for lado in (-1, 1):
-                pygame.draw.circle(self.lienzo, c.TINTA, (x + 25 * lado * e, y - 152 * e), 11 * e)
-            pygame.draw.circle(self.lienzo, c.TINTA, (x, y - 155 * e), 30 * e, max(2, int(5 * e)), True, True)
-        elif quien == "paraguas":
-            pygame.draw.line(self.lienzo, c.TINTA, (x, y - 110 * e), (x, y - 235 * e), max(2, int(5 * e)))
-            pygame.draw.polygon(self.lienzo, c.TINTA, [(x - 70 * e, y - 200 * e), (x, y - 255 * e), (x + 70 * e, y - 200 * e)])
-
-    def pelo(self, x, y, e, frente, paso=0):
-        """Chica: pelo largo con cola. Chico: pelo corto."""
-        if self.personaje == "chica":
-            if frente:
-                for s in (-1, 1):
-                    pygame.draw.rect(self.lienzo, c.TINTA, (x + (s * 22 - 7) * e, y - 165 * e, 14 * e, 50 * e), border_radius=int(6 * e))
+    def parrafo(self, texto, x, y, ancho, tam, color):
+        """Texto alineado a la izquierda que salta de linea si no cabe."""
+        fuente, linea, filas = self.fuentes[tam], "", []
+        for palabra in texto.split():
+            prueba = (linea + " " + palabra).strip()
+            if fuente.size(prueba)[0] > ancho and linea:
+                filas.append(linea)
+                linea = palabra
             else:
-                pygame.draw.line(self.lienzo, c.TINTA, (x, y - 155 * e), (x + paso, y - 118 * e), max(2, int(12 * e)))
-        pygame.draw.ellipse(self.lienzo, c.TINTA, (x - 25 * e, y - 180 * e, 50 * e, 24 * e))
+                linea = prueba
+        filas.append(linea)
+        for i, fila in enumerate(filas):
+            self.lienzo.blit(fuente.render(fila, True, color), (x, y + i * (tam + 8)))
 
-    def mochila(self, x, y, e):
-        """Su mochila de Computer Science: negra, letras blancas y el sello de la UNI en guinda."""
-        pygame.draw.rect(self.lienzo, MOCHILA, (x - 25 * e, y - 128 * e, 50 * e, 62 * e), border_radius=int(9 * e))
-        pygame.draw.rect(self.lienzo, (52, 50, 50), (x - 21 * e, y - 124 * e, 42 * e, 17 * e), border_radius=int(4 * e))
-        if e > 0.6:
-            self.texto("CS", x, y - 115 * e, 30, c.CREMA)
-        pygame.draw.circle(self.lienzo, GUINDA, (x, y - 86 * e), 11 * e)
-        pygame.draw.circle(self.lienzo, MOCHILA, (x, y - 86 * e), 6 * e)
-        pygame.draw.circle(self.lienzo, GUINDA, (x, y - 86 * e), 3 * e)
+    def panel(self, rect, color=(20, 18, 30), alfa=190, radio=18):
+        capa = pygame.Surface(rect.size, pygame.SRCALPHA)
+        pygame.draw.rect(capa, (*color, alfa), capa.get_rect(), border_radius=radio)
+        self.lienzo.blit(capa, rect.topleft)
 
-    def gato(self, x, y, e, color):
-        pygame.draw.ellipse(self.lienzo, color, (x - 40 * e, y - 75 * e, 80 * e, 75 * e))
-        pygame.draw.circle(self.lienzo, color, (x, y - 95 * e), 36 * e)
-        for s in (-1, 1):
-            pygame.draw.polygon(self.lienzo, color, [(x + 34 * s * e, y - 102 * e), (x + 30 * s * e, y - 152 * e),
-                                                     (x + 6 * s * e, y - 125 * e)])
-        pygame.draw.arc(self.lienzo, color, (x + 20 * e, y - 80 * e, 60 * e, 75 * e), -1.5, 1.8, max(2, int(10 * e)))
+    def sprite(self, nombre, x, pies, alto, espejo=False, alfa=255):
+        """Dibuja una figura con los pies en (x, pies). Devuelve la y de su cabeza."""
+        img = self.img.get(nombre, alto, espejo)
+        if alfa < 255:
+            img = img.copy()
+            img.set_alpha(alfa)
+        self.lienzo.blit(img, img.get_rect(midbottom=(x, pies)))
+        return pies - img.get_height()
 
     def corazon(self, x, y, e, color):
         for s in (-1, 1):
             pygame.draw.circle(self.lienzo, color, (x + s * 11 * e, y - 7 * e), 13 * e)
         pygame.draw.polygon(self.lienzo, color, [(x - 23 * e, y - 1 * e), (x + 23 * e, y - 1 * e), (x, y + 26 * e)])
 
+    def tecla(self, letra, x, y, color=c.NEGRO):
+        caja = pygame.Rect(0, 0, 58 if len(letra) < 3 else 160, 58)
+        caja.center = (x, y)
+        pygame.draw.rect(self.lienzo, c.BLANCO, caja.inflate(6, 6), border_radius=12)
+        pygame.draw.rect(self.lienzo, color, caja, border_radius=10)
+        self.texto(letra, x, y + 1, 28, c.BLANCO, borde=False)
+
     def etiqueta(self, texto, x, y, color):
-        ancho = self.fuentes[40].size(texto)[0] + 28
-        caja = pygame.Rect(0, 0, ancho, 40)
+        ancho = self.fuentes[28].size(texto)[0] + 26
+        caja = pygame.Rect(0, 0, ancho, 38)
         caja.center = (x, y)
         pygame.draw.rect(self.lienzo, color, caja, border_radius=12)
-        pygame.draw.polygon(self.lienzo, color, [(x - 10, y + 18), (x + 10, y + 18), (x, y + 32)])
-        self.texto(texto, x, y + 1, 40, c.CREMA)
+        pygame.draw.polygon(self.lienzo, color, [(x - 9, y + 17), (x + 9, y + 17), (x, y + 30)])
+        self.texto(texto, x, y + 1, 28, c.BLANCO, borde=False)
 
-    def tigre(self, x, y, e, voces, agachado=False):
-        """El tigre visto de espaldas: una sombra que crece con cada voz."""
-        e *= (0.62, 0.62, 0.8, 1.0)[voces]
-        alto = 0.72 if agachado else 1.0
-        paso = math.sin(self.reloj * 16) * 14 * e
-        capa = pygame.Surface((int(420 * e), int(340 * e)), pygame.SRCALPHA)
-        cx, piso = 210 * e, 330 * e
-        tinta = (*c.TINTA, (45, 120, 190, 255)[voces])      # sin voces es casi solo una sombra
-        for s in (-1, 1):
-            pygame.draw.ellipse(capa, tinta, (cx + s * 62 * e - 34 * e, piso - 75 * e + max(0, paso * s) - 14 * e, 68 * e, 75 * e))
-        pygame.draw.ellipse(capa, tinta, (cx - 92 * e, piso - 205 * e * alto, 184 * e, 175 * e * alto))
-        cabeza = piso - 215 * e * alto
-        pygame.draw.circle(capa, tinta, (cx, cabeza), 62 * e)
-        for s in (-1, 1):
-            pygame.draw.circle(capa, tinta, (cx + s * 46 * e, cabeza - 48 * e), 24 * e)
-        pygame.draw.arc(capa, tinta, (cx + 50 * e, piso - 250 * e, 120 * e, 190 * e), -1.5, 1.7, max(3, int(20 * e)))
-        if voces >= 2:
-            for i in range(3):
-                w = (70 - 12 * i) * e
-                yy = piso - (165 - 38 * i) * e * alto
-                pygame.draw.line(capa, c.NARANJA, (cx - w, yy), (cx - w * 0.35, yy + 12 * e), max(2, int(11 * e)))
-                pygame.draw.line(capa, c.NARANJA, (cx + w, yy), (cx + w * 0.35, yy + 12 * e), max(2, int(11 * e)))
-        if voces == 3:
-            for s in (-1, 1):
-                for i in range(3):
-                    ux = cx + s * 62 * e + (i - 1) * 20 * e
-                    pygame.draw.polygon(capa, c.NARANJA, [(ux - 7 * e, piso - 62 * e), (ux + 7 * e, piso - 62 * e), (ux, piso - 98 * e)])
-        self.lienzo.blit(capa, (x - cx, y - piso))
-        return y - piso + cabeza - 75 * e
+    def quien(self):
+        """Nombres de las figuras del personaje elegido."""
+        if self.personaje == "chica":
+            return {"corre": ("chica_corre", "chica_corre"), "salta": "chica_salta", "frente": "chica_frente"}
+        return {"corre": ("chico_corre", "chico_corre2"), "salta": "chico_salta", "frente": "chico_frente"}
+
+    def poner_fondo(self, fondo):
+        self.lienzo.blit(fondo, ((c.ANCHO - fondo.get_width()) / 2, c.ALTO - fondo.get_height()))
+
+    def velo(self, color, alfa):
+        capa = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
+        capa.fill((*color, alfa))
+        self.lienzo.blit(capa, (0, 0))
 
     # ---------- la carrera ----------
 
-    def escenario(self, oscuro=False):
-        self.lienzo.fill(c.CREMA)
-        if oscuro:
-            pygame.draw.rect(self.lienzo, c.GRIS_CLARO, (0, 0, c.ANCHO, c.HORIZONTE + 40))
-        pygame.draw.circle(self.lienzo, BERMELLON, (c.ANCHO / 2 + 330, 190), 40)        # el sol rojo de las pinturas
-        self.cerros()
-        self.pista()
-        self.torres()
-
-    def cerros(self):
-        """Tres capas de cerros en aguada. La de atras se mueve menos: da profundidad."""
-        giro = camino["curva"] * 900
-        for capa, color in enumerate(CERROS):
-            alto, onda = 60 + capa * 30, 0.004 + capa * 0.002
-            mover = giro * (capa + 1) * 0.5 + self.avance * (capa + 1) * 0.4
-            puntos = [(0, c.ALTO)]
-            for x in range(0, c.ANCHO + 41, 40):
-                y = c.HORIZONTE + 30 - alto * (0.55 + 0.45 * math.sin((x + mover) * onda + capa * 2.1)
-                                                * math.sin((x + mover) * onda * 0.37 + capa))
-                puntos.append((x, y))
-            puntos.append((c.ANCHO, c.ALTO))
-            pygame.draw.polygon(self.lienzo, color, puntos)
-            if capa == 1:   # la muralla sigue por la cresta a lo lejos
-                cresta = puntos[1:-1]
-                pygame.draw.lines(self.lienzo, PIEDRA_OSCURA, False, [(x, y + 4) for x, y in cresta], 5)
-                for x, y in cresta[::1]:
-                    pygame.draw.rect(self.lienzo, PIEDRA_OSCURA, (x - 3, y - 5, 6, 6))
-        pygame.draw.rect(self.lienzo, c.CREMA, (0, c.HORIZONTE + 20, c.ANCHO, 14))          # neblina
-
-    def pista(self):
-        """El camino de piedra sobre la muralla, con almenas a los dos lados."""
+    def escenario(self, p):
+        mover = camino["curva"] * 300
+        self.lienzo.blit(self.fondo, ((c.ANCHO - self.fondo.get_width()) / 2 - mover, c.ALTO - self.fondo.get_height()))
         tramos = [-12, -6, 0, 4, 9, 15, 23, 33, 46, 62, 82, 106, 135, 170]
         borde = lambda k: [proyectar(k, z)[:2] for z in tramos]
-        pygame.draw.polygon(self.lienzo, PIEDRA, borde(-1.55) + borde(1.55)[::-1])
-        for i in range(26):                                     # juntas de las losas
-            z = (i * 6 - self.avance) % 156 - 12
-            pygame.draw.line(self.lienzo, PIEDRA_OSCURA, proyectar(-1.55, z)[:2], proyectar(1.55, z)[:2], 2)
+        pygame.draw.polygon(self.lienzo, PIEDRA, borde(-1.6) + borde(1.6)[::-1])
+        for i in range(30):                                     # juntas de las losas
+            z = (i * 6 - self.avance) % 180 - 12
+            pygame.draw.line(self.lienzo, JUNTA, proyectar(-1.6, z)[:2], proyectar(1.6, z)[:2], 3)
         for k in (-0.5, 0.5):
-            pygame.draw.lines(self.lienzo, PIEDRA_OSCURA, False, borde(k), 2)
+            pygame.draw.lines(self.lienzo, JUNTA, False, borde(k), 3)
+        if p.progreso() > 0.82:
+            self.torre(p)
         for lado in (-1, 1):
-            dentro, fuera = lado * 1.55, lado * 1.95
-            muro = borde(dentro) + borde(fuera)[::-1]
-            pygame.draw.polygon(self.lienzo, PIEDRA_OSCURA, muro)
-            almenas = []
-            for i in range(40):
-                z = (i * 4 - self.avance) % 160 - 10
-                almenas.append(z)
-            for z in sorted(almenas, reverse=True):
-                x1, y1, e = proyectar(dentro, z)
-                x2, _, _ = proyectar(fuera, z)
-                alto = 70 * e
-                pygame.draw.polygon(self.lienzo, PIEDRA, [(x1, y1), (x2, y1), (x2, y1 - alto), (x1, y1 - alto)])
-                pygame.draw.polygon(self.lienzo, c.TINTA, [(x1, y1), (x2, y1), (x2, y1 - alto), (x1, y1 - alto)], max(1, int(3 * e)))
-            pygame.draw.lines(self.lienzo, c.TINTA, False, borde(dentro), 3)
+            self.almenas(lado, borde)
 
-    def torres(self):
-        """Torres de vigia cada cierto tramo, con su farol rojo."""
-        for i in range(3):
-            z = (i * 55 - self.avance * 1.0 + 40) % 165 - 5
-            lado = 1 if i % 2 else -1
-            x, y, e = proyectar(lado * 2.35, z)
-            if e < 0.08 or y > c.ALTO + 50:
-                continue
-            ancho, alto = 230 * e, 300 * e
-            pygame.draw.rect(self.lienzo, PIEDRA, (x - ancho / 2, y - alto, ancho, alto))
-            pygame.draw.rect(self.lienzo, c.TINTA, (x - ancho / 2, y - alto, ancho, alto), max(1, int(4 * e)))
-            for j in range(4):
-                pygame.draw.rect(self.lienzo, PIEDRA, (x - ancho / 2 + j * ancho / 3.5, y - alto - 30 * e, ancho / 6, 30 * e))
-            pygame.draw.ellipse(self.lienzo, c.TINTA, (x - 30 * e, y - 120 * e, 60 * e, 120 * e))     # puerta en arco
-            techo = [(x - ancho * 0.75, y - alto - 30 * e), (x, y - alto - 120 * e), (x + ancho * 0.75, y - alto - 30 * e)]
-            pygame.draw.polygon(self.lienzo, c.TINTA, techo)
-            pygame.draw.ellipse(self.lienzo, BERMELLON, (x - 18 * e, y - alto + 30 * e, 36 * e, 48 * e))
+    def almenas(self, lado, borde):
+        """El muro a cada lado de la pista, con bloques que pasan (se ven como cubos)."""
+        dentro, fuera = lado * 1.6, lado * 2.1
+        pygame.draw.polygon(self.lienzo, PIEDRA_OSCURA, borde(dentro) + borde(fuera)[::-1])
+        for z in sorted(((i * 5 - self.avance) % 175 - 10 for i in range(35)), reverse=True):
+            x1, y1, e = proyectar(dentro, z)
+            x2, _, _ = proyectar(fuera, z)
+            alto, tapa = 75 * e, 9 * e
+            frente = [(x1, y1), (x2, y1), (x2, y1 - alto), (x1, y1 - alto)]
+            arriba = [(x1, y1 - alto), (x2, y1 - alto), (x2, y1 - alto - tapa), (x1, y1 - alto - tapa)]
+            pygame.draw.polygon(self.lienzo, PIEDRA, frente)
+            pygame.draw.polygon(self.lienzo, PIEDRA_CLARA, arriba)
+            pygame.draw.polygon(self.lienzo, PIEDRA_OSCURA, frente, max(1, int(3 * e)))
+
+    def torre(self, p):
+        """Al final del camino se acerca la torre (la meta)."""
+        falta = (1 - p.progreso()) / 0.18                       # 1 = recien aparece, 0 = llego
+        x, y, e = proyectar(0, 16 + falta * 90)
+        self.sprite("caseta", x, y, 900 * e)
 
     def cosa(self, cosa):
-        x, y, e = proyectar(cosa.x, cosa.z)
-        tipo = cosa.tipo
-        if tipo == "jarron":          # jarron de porcelana
-            pygame.draw.ellipse(self.lienzo, c.CREMA, (x - 40 * e, y - 80 * e, 80 * e, 80 * e))
-            pygame.draw.rect(self.lienzo, c.CREMA, (x - 18 * e, y - 108 * e, 36 * e, 34 * e))
-            pygame.draw.ellipse(self.lienzo, c.TINTA, (x - 40 * e, y - 80 * e, 80 * e, 80 * e), max(1, int(5 * e)))
-            pygame.draw.rect(self.lienzo, c.TINTA, (x - 18 * e, y - 108 * e, 36 * e, 34 * e), max(1, int(5 * e)))
-            pygame.draw.arc(self.lienzo, AZUL_PORCELANA, (x - 26 * e, y - 62 * e, 52 * e, 40 * e), 0, 3.14, max(1, int(7 * e)))
-        elif tipo == "sacos":       # sacos de arroz apilados
-            for dx, dy in ((-46, 0), (0, 0), (46, 0), (-23, -36), (23, -36)):
-                pygame.draw.ellipse(self.lienzo, (215, 196, 150), (x + (dx - 30) * e, y + (dy - 40) * e, 60 * e, 42 * e))
-                pygame.draw.ellipse(self.lienzo, c.TINTA, (x + (dx - 30) * e, y + (dy - 40) * e, 60 * e, 42 * e), max(1, int(4 * e)))
-        elif tipo == "barricada":       # barricada de madera
-            for alto in (40, 76):
-                pygame.draw.rect(self.lienzo, MADERA, (x - 116 * e, y - alto * e, 232 * e, 18 * e))
-            for s in (-1, 1):
-                pygame.draw.line(self.lienzo, c.TINTA, (x - 100 * e, y), (x + 100 * e * s * s, y - 95 * e), max(2, int(10 * e)))
-                pygame.draw.line(self.lienzo, c.TINTA, (x + 100 * e, y), (x - 100 * e, y - 95 * e), max(2, int(10 * e)))
-        elif tipo == "caseta":     # caseta de vigilancia con techo curvo: no se salta
-            pygame.draw.rect(self.lienzo, BERMELLON, (x - 95 * e, y - 220 * e, 190 * e, 220 * e))
-            pygame.draw.rect(self.lienzo, c.TINTA, (x - 60 * e, y - 170 * e, 120 * e, 170 * e))
-            techo = [(x - 150 * e, y - 205 * e), (x - 110 * e, y - 250 * e), (x + 110 * e, y - 250 * e), (x + 150 * e, y - 205 * e),
-                     (x + 95 * e, y - 222 * e), (x - 95 * e, y - 222 * e)]
-            pygame.draw.polygon(self.lienzo, c.TINTA, techo)
-            pygame.draw.ellipse(self.lienzo, BERMELLON, (x - 135 * e, y - 205 * e, 28 * e, 40 * e))
-            pygame.draw.ellipse(self.lienzo, BERMELLON, (x + 107 * e, y - 205 * e, 28 * e, 40 * e))
-        elif tipo == "chismoso":    # escucha al tigre y se le acerca a ella
-            self.persona(x, y, e * 1.15, c.NARANJA, grita=True)
-            if e > 0.25:
-                self.texto("CHISMOSO", x, y - 230 * e, 40 if e > 0.6 else 30, c.NARANJA)
-                self.texto("psst...", x + 60 * e, y - 185 * e, 30, c.TINTA)
-        else:
-            self.premio(tipo, x, y - 70 * e + math.sin(self.reloj * 6) * 8 * e, e)
-
-    def premio(self, tipo, x, y, e):
-        """Lo que se recoge, siempre con su nombre escrito."""
-        color, nombre = PREMIOS[tipo]
-        if tipo == "prueba":                    # una columna de luz: es lo mas importante de la pista
-            luz = pygame.Surface((max(1, int(110 * e)), int(420 * e) + 1), pygame.SRCALPHA)
-            luz.fill((*c.VERDE, 70))
-            self.lienzo.blit(luz, (x - 55 * e, y - 370 * e))
-        pygame.draw.circle(self.lienzo, c.CREMA, (x, y), 62 * e)
-        pygame.draw.circle(self.lienzo, color, (x, y), 62 * e, max(2, int(8 * e)))
-        g = max(2, int(9 * e))
-        if tipo == "prueba":                    # lupa
-            pygame.draw.circle(self.lienzo, color, (x - 8 * e, y - 8 * e), 24 * e, g)
-            pygame.draw.line(self.lienzo, color, (x + 9 * e, y + 9 * e), (x + 32 * e, y + 32 * e), g)
-        elif tipo == "testigo":                 # un ojo: alguien que vio que no habia tigre
-            pygame.draw.ellipse(self.lienzo, color, (x - 34 * e, y - 18 * e, 68 * e, 36 * e), g)
-            pygame.draw.circle(self.lienzo, color, (x, y), 11 * e)
-        elif tipo == "tapones":                 # dos tapones de oido
-            for s in (-1, 1):
-                pygame.draw.ellipse(self.lienzo, color, (x + s * 18 * e - 11 * e, y - 22 * e, 22 * e, 44 * e))
-        elif tipo == "corazon":
-            self.corazon(x, y, 1.15 * e, color)
-        elif tipo == "garra":
-            for s in (-1, 0, 1):
-                pygame.draw.line(self.lienzo, color, (x + (s * 19 + 9) * e, y - 30 * e), (x + (s * 19 - 9) * e, y + 30 * e), g)
-        else:
-            pygame.draw.polygon(self.lienzo, color, [(x - 30 * e, y - 8 * e), (x + 26 * e, y - 30 * e), (x + 26 * e, y + 30 * e), (x - 30 * e, y + 8 * e)])
-        if e > 0.3:
-            self.texto(nombre, x, y - 84 * e, 40 if e > 0.6 else 30, color)
-
-    def marcador(self, p):
-        # Jugador 1: vidas y pruebas
-        pygame.draw.rect(self.lienzo, c.AZUL, (20, 14, 430, 112), border_radius=16)
-        self.texto("J1", 55, 42, 40, c.CREMA)
-        for i in range(c.VIDAS):
-            self.corazon(110 + i * 52, 40, 0.9, ROJO if p.vidas > i else (25, 65, 135))
-        self.texto("VALOR", 375, 42, 40, c.CREMA)
-        for i in range(3):
-            x, lleno = 110 + i * 52, p.pruebas > i
-            pygame.draw.circle(self.lienzo, c.VERDE if lleno else (25, 65, 135), (x, 94), 20)
-            if lleno:
-                pygame.draw.lines(self.lienzo, c.CREMA, False, [(x - 9, 94), (x - 2, 102), (x + 10, 86)], 5)
-        self.texto(f"PRUEBAS {p.pruebas}/3", 340, 95, 40, c.CREMA)
-        # Jugador 2: en que estado esta su ataque
-        x0 = c.ANCHO - 450
-        pygame.draw.rect(self.lienzo, c.NARANJA, (x0, 14, 430, 112), border_radius=16)
-        self.texto(("J2" if p.dos_jugadores else "TIGRE") + (": ASÚSTALA" if p.dos_jugadores else ""), x0 + 215, 42, 40, c.CREMA)
-        if p.mareo > 0:
-            estado = "¡MAREADO! No puedes atacar"
-        elif p.rugido_listo:
-            estado = "RUGIDO LISTO: 3 carriles"
-        elif p.garra > 0:
-            estado = f"GARRA RÁPIDA {p.garra:.0f} s"
-        else:
-            estado = f"VOCES {p.voces}/3" + (": atrapa chismosos" if p.voces < 3 else ": ¡ya eres real!")
-        self.texto(estado, x0 + 215, 95, 40, c.CREMA)
-        # Tiempo
-        apuro = p.tiempo < 15
-        self.texto(str(math.ceil(p.tiempo)), c.ANCHO / 2, 52, 80, c.NARANJA if apuro and int(self.reloj * 4) % 2 else c.TINTA)
-        self.texto("¡APÚRATE!" if apuro else "segundos", c.ANCHO / 2, 98, 30, c.TINTA)
-
-    def voz(self, p):
-        if p.voces == 0 or p.t >= p.voz_hasta:
+        x, y, e = proyectar(cosa.carril, cosa.z)
+        if cosa.z < -2:
             return
-        lado = -1 if p.voces % 2 else 1
-        x, y = c.ANCHO / 2 + lado * 480, c.SUELO + 10
-        self.persona(x, y, 1.25, quien=NOMBRES_VOZ[p.voces - 1], grita=True)
-        self.globo("¡UN TIGRE!", x, y - 330)
-        self.texto("¡EL TIGRE CRECE!", c.ANCHO / 2, 180, 54, c.NARANJA)
+        pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 70 * e, y - 12 * e, 140 * e, 24 * e))
+        self.sprite(cosa.tipo, x, y + 6 * e, ALTO_COSA[cosa.tipo] * e)
 
     def ella(self, p, x, y):
-        sube = math.sin(math.pi * (1 - p.ella.salto / c.DURA_SALTO)) * 125 if p.ella.salto > 0 else 0
-        pygame.draw.ellipse(self.lienzo, c.GRIS, (x - 40, y - 10, 80, 20))
-        if p.invulnerable > 0 and int(self.reloj * 16) % 2:
-            return y - 190 - sube
-        self.persona(x, y - sube, 1.0, (250, 248, 240), mochila=True, frente=False)
+        figuras = self.quien()
+        sube = math.sin(math.pi * (1 - p.ella.salto / c.DURA_SALTO)) * 130 if p.ella.salto > 0 else 0
+        pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 45, y - 10, 90, 20))
+        if p.invulnerable > 0 and int(self.reloj * 16) % 2:      # parpadea tras un golpe
+            return y - 230 - sube
         if p.giro > 0 or p.aviso_no_voltees > 0:
-            pygame.draw.circle(self.lienzo, c.PIEL, (x + 12, y - 152 - sube), 18)
-        if p.tapones:
-            for s in (-1, 1):
-                pygame.draw.circle(self.lienzo, c.AZUL, (x + s * 26, y - 153 - sube), 9)
-        return y - 200 - sube
+            nombre, espejo = figuras["frente"], False
+        elif p.ella.salto > 0:
+            nombre, espejo = figuras["salta"], False
+        else:
+            paso = int(self.reloj * 8) % 2                      # dos pasos que se alternan
+            nombre = figuras["corre"][paso]
+            espejo = paso == 1 and figuras["corre"][0] == figuras["corre"][1]
+        return self.sprite(nombre, x, y - sube + 8, 230, espejo)
+
+    def dibujar_tigre(self, p):
+        """El tigre corre detras. Mientras menos vidas tiene ella, mas grande (cerca) se ve."""
+        cerca = 1 - p.vidas / c.VIDAS
+        x = proyectar(p.tigre.x, 0)[0]
+        x = c.ANCHO / 2 + (x - c.ANCHO / 2) * 1.25
+        pies = c.ALTO + 60 - 30 * cerca
+        alto = 190 + 120 * cerca
+        sube = math.sin(math.pi * (1 - p.tigre.salto / c.DURA_SALTO)) * 110 if p.tigre.salto > 0 else 0
+        if p.mareo > 0:
+            x += 10 * math.sin(self.reloj * 22)
+            pies += 40 * min(1.0, p.mareo * 2)
+        if p.golpe_visible > 0:
+            nombre, pies, alto = "tigre_lanza", pies - 170, alto * 1.15
+        elif p.carga > 0:
+            nombre, alto = "tigre_lanza", alto * 1.05
+        elif p.tigre.salto > 0:
+            nombre = "tigre_salta"
+        else:
+            nombre = ("tigre_corre", "tigre_corre2")[int(self.reloj * 8) % 2]
+        arriba = self.sprite(nombre, x, pies - sube, alto)
+        if p.mareo > 0:                                         # estrellitas de mareo
+            for i in range(4):
+                a = self.reloj * 7 + i * math.pi / 2
+                pygame.draw.circle(self.lienzo, (255, 220, 40), (x + 70 * math.cos(a), arriba + 15 + 18 * math.sin(a)), 11)
+        self.etiqueta("J2 TIGRE" if p.dos_jugadores else "TIGRE", x, max(arriba - 25, c.SUELO - 40), c.NARANJA)
+
+    def carril_en_peligro(self, p):
+        """El carril donde el tigre va a caer se pinta de naranja: es el aviso para esquivar."""
+        if p.carga <= 0 and p.golpe_visible <= 0:
+            return
+        capa = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
+        k = p.tigre.carril
+        puntos = [proyectar(k + a, z)[:2] for a, z in ((-0.5, 6), (0.5, 6), (0.5, -12), (-0.5, -12))]
+        pygame.draw.polygon(capa, (*c.NARANJA, 200 if p.golpe_visible > 0 else 110), puntos)
+        self.lienzo.blit(capa, (0, 0))
 
     def carrera(self, p, dt):
         self.reloj += dt
-        self.avance += dt * (p.velocidad() if p.estado == "carrera" else 12)
-        fuerza = min(1.0, max(0.0, (p.t - 5) / 20))
-        camino["curva"] = 0.11 * fuerza * math.sin(self.avance / 330)
-        camino["subida"] = 0.035 * fuerza * math.sin(self.avance / 210)
-        self.escenario(p.voces == 3)
-        # El carril que el tigre esta por golpear se pinta de naranja
-        if p.carga > 0 or p.golpe_visible > 0:
-            capa = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
-            for k in ((-1, 0, 1) if p.rugiendo else (p.tigre.carril,)):
-                puntos = [proyectar(k + a, z)[:2] for a, z in ((-0.5, 5), (0.5, 5), (0.5, -12), (-0.5, -12))]
-                pygame.draw.polygon(capa, (*c.NARANJA, 210 if p.golpe_visible > 0 else 110), puntos)
-            self.lienzo.blit(capa, (0, 0))
+        if p.estado in ("intro", "carrera"):
+            self.avance += dt * p.velocidad()
+        fuerza = min(1.0, max(0.0, (p.t - 4) / 15))
+        camino["curva"] = 0.1 * fuerza * math.sin(self.avance / 330)
+        camino["subida"] = 0.03 * fuerza * math.sin(self.avance / 210)
+        self.escenario(p)
+        self.carril_en_peligro(p)
         detras = [x for x in p.cosas if x.z <= 0]
         for cosa in sorted((x for x in p.cosas if x.z > 0), key=lambda x: -x.z):
             self.cosa(cosa)
@@ -386,182 +269,186 @@ class Dibujo:
         for cosa in detras:
             self.cosa(cosa)
         self.dibujar_tigre(p)
-        self.etiqueta("J1 CORRE", x, arriba - 20, c.AZUL)
-        self.voz(p)
+        self.etiqueta("J1 TÚ" if p.dos_jugadores else "TÚ", x, arriba - 15, c.AZUL)
         self.marcador(p)
-        if p.rugiendo and p.carga > 0:
-            self.texto("¡J1, SALTA!", c.ANCHO / 2, 190, 80, c.AZUL)
-        if p.aviso_no_voltees > 0:
-            self.globo("¡NO VOLTEES! Faltan pruebas", c.ANCHO / 2, 190)
-        if self.reloj < self.mensaje_hasta and p.pruebas < 3:
-            self.texto(self.mensaje, c.ANCHO / 2, 250, 80, self.color_mensaje)
+        if p.estado == "intro":
+            self.texto("¡CORRE!", c.ANCHO / 2, 250, 130, (255, 220, 40))
+        if p.aviso_no_voltees > 0 and p.estado == "carrera":
+            self.texto("¡NO VOLTEES! Primero llega a la torre", c.ANCHO / 2, 250, 48, c.ROJO)
+        if self.reloj < self.mensaje_hasta:
+            self.texto(self.mensaje, c.ANCHO / 2, 200, 64, self.color_mensaje)
         if p.estado == "cartel":
             self.cartel(p)
-        elif p.pruebas == 3:
+        elif p.estado == "duelo":
             self.duelo(p)
 
-    def dibujar_tigre(self, p):
-        z = p.z_tigre() * (0.45 if p.golpe_visible > 0 else 1)
-        x, y, e = proyectar(p.tigre.x, z)
-        sube = math.sin(math.pi * (1 - p.tigre.salto / c.DURA_SALTO)) * 120 if p.tigre.salto > 0 else 0
+    def marcador(self, p):
+        # Jugador 1: sus vidas
+        self.panel(pygame.Rect(16, 14, 360, 70))
+        self.texto("J1", 50, 49, 36, c.AZUL)
+        for i in range(c.VIDAS):
+            self.corazon(105 + i * 55, 47, 0.95, c.ROJO if p.vidas > i else (70, 65, 80))
+        # Cuanto falta para la torre
+        barra = pygame.Rect(c.ANCHO / 2 - 230, 32, 460, 26)
+        self.panel(barra.inflate(24, 44))
+        pygame.draw.rect(self.lienzo, (70, 65, 80), barra, border_radius=13)
+        lleno = barra.copy()
+        lleno.width = max(26, int(barra.width * p.progreso()))
+        pygame.draw.rect(self.lienzo, c.VERDE, lleno, border_radius=13)
+        self.texto("TORRE", barra.right - 2, barra.bottom + 16, 22)
+        pygame.draw.circle(self.lienzo, c.AZUL, (lleno.right - 13, barra.centery), 15)
+        pygame.draw.circle(self.lienzo, c.BLANCO, (lleno.right - 13, barra.centery), 15, 3)
+        # Jugador 2: si puede lanzarse
+        self.panel(pygame.Rect(c.ANCHO - 316, 14, 300, 70))
         if p.mareo > 0:
-            x += 12 * math.sin(self.reloj * 22)
-        if p.rugiendo and (p.carga > 0 or p.golpe_visible > 0):     # ondas del rugido
-            for i in range(3):
-                radio = 60 + ((self.reloj * 420 + i * 130) % 390)
-                pygame.draw.circle(self.lienzo, c.NARANJA, (x, y - 90), radio, 8)
-        pygame.draw.ellipse(self.lienzo, c.GRIS, (x - 55, y - 10, 110, 22))
-        cabeza = self.tigre(x, y - sube, e * 0.46, p.voces, p.carga > 0)
-        if p.golpe_visible > 0 and not p.rugiendo:                  # rayas del zarpazo
-            for s in (-1, 0, 1):
-                pygame.draw.line(self.lienzo, c.NARANJA, (x + s * 42 + 28, c.SUELO - 170), (x + s * 42 - 28, c.SUELO + 10), 14)
-        if p.mareo > 0:
-            for i in range(4):
-                a = self.reloj * 7 + i * math.pi / 2
-                pygame.draw.circle(self.lienzo, c.AMARILLO, (x + 60 * math.cos(a), cabeza + 15 + 15 * math.sin(a)), 10)
-        self.etiqueta("J2 TIGRE" if p.dos_jugadores else "TIGRE", x, min(y - sube - 60, c.ALTO - 75), c.NARANJA)
-        if p.recarga > 0:
-            pygame.draw.rect(self.lienzo, c.GRIS_CLARO, (x - 60, c.ALTO - 24, 120, 14), border_radius=7)
-            lleno = 1 - p.recarga / max(p.recarga, p.recarga_total)
-            pygame.draw.rect(self.lienzo, c.NARANJA, (x - 60, c.ALTO - 24, 120 * lleno, 14), border_radius=7)
-        elif p.dos_jugadores and p.puede_atacar():
-            self.texto("[S] RUGE" if p.rugido_listo else "[S] ASUSTA", x, c.ALTO - 18, 40, c.NARANJA)
+            estado, color = "¡MAREADO!", (255, 220, 40)
+        elif p.puede_atacar():
+            estado, color = ("[S] LÁNZATE" if p.dos_jugadores else "LISTO"), c.NARANJA
+        else:
+            estado, color = "preparando...", (200, 190, 200)
+            fraccion = 1 - p.recarga / max(p.recarga, p.recarga_total, 0.01)
+            pygame.draw.rect(self.lienzo, c.NARANJA, (c.ANCHO - 300, 70, 268 * fraccion, 8), border_radius=4)
+        self.texto("J2" if p.dos_jugadores else "CPU", c.ANCHO - 280, 45, 28, c.NARANJA)
+        self.texto(estado, c.ANCHO - 150, 45, 28, color)
 
     def cartel(self, p):
-        """Todo se detiene un momento para explicar el duelo final."""
-        velo = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
-        velo.fill((*c.TINTA, 170))
-        self.lienzo.blit(velo, (0, 0))
-        self.texto("¡YA TIENE LAS 3 PRUEBAS!", c.ANCHO / 2, 170, 80, c.CREMA)
-        mitades = [(c.ANCHO / 2 - 300 * p.dos_jugadores, c.AZUL, "JUGADOR 1", "Mantén ESPACIO", "para voltear y ganar")]
+        """Todo se detiene un momento para explicar el final."""
+        self.velo((10, 10, 20), 170)
+        self.texto("¡LLEGASTE A LA TORRE!", c.ANCHO / 2, 170, 64, (255, 220, 40))
+        mitades = [(c.ANCHO / 2 - 300 * p.dos_jugadores, c.AZUL, "JUGADOR 1", "Mantén ESPACIO", "para voltear")]
         if p.dos_jugadores:
-            mitades.append((c.ANCHO / 2 + 300, c.NARANJA, "JUGADOR 2", "Asústala con S", "para que no voltee"))
-        for x, color, quien, uno, dos in mitades:
-            pygame.draw.rect(self.lienzo, color, (x - 270, 270, 540, 250), border_radius=24)
-            self.texto(quien, x, 325, 54, c.CREMA)
-            self.texto(uno, x, 400, 80, c.CREMA)
-            self.texto(dos, x, 465, 54, c.CREMA)
+            mitades.append((c.ANCHO / 2 + 300, c.NARANJA, "JUGADOR 2", "Lánzate con S", "para impedirlo"))
+        for x, color, nombre, uno, dos in mitades:
+            caja = pygame.Rect(0, 0, 520, 230)
+            caja.center = (x, 380)
+            pygame.draw.rect(self.lienzo, color, caja, border_radius=24)
+            pygame.draw.rect(self.lienzo, c.BLANCO, caja, 5, border_radius=24)
+            self.texto(nombre, x, 310, 36)
+            self.texto(uno, x, 380, 64)
+            self.texto(dos, x, 445, 36)
 
     def duelo(self, p):
-        caja = pygame.Rect(0, 0, 640, 80)
-        caja.center = (c.ANCHO / 2, 185)
-        pygame.draw.rect(self.lienzo, c.TINTA, caja, border_radius=24)
+        caja = pygame.Rect(0, 0, 640, 76)
+        caja.center = (c.ANCHO / 2, 180)
+        pygame.draw.rect(self.lienzo, c.NEGRO, caja, border_radius=24)
         if p.giro > 0:
             lleno = caja.copy()
             lleno.width = max(48, int(caja.width * p.giro / c.DURA_VOLTEAR))
             pygame.draw.rect(self.lienzo, c.VERDE, lleno, border_radius=24)
-        self.texto("VOLTEANDO..." if p.giro > 0 else "J1: MANTÉN ESPACIO", c.ANCHO / 2, 186, 54, c.CREMA)
+        self.texto("VOLTEANDO..." if p.giro > 0 else "J1: MANTÉN ESPACIO", c.ANCHO / 2, 181, 48)
+        self.texto(f"{math.ceil(max(0.0, p.tiempo_duelo))} s", c.ANCHO / 2, 245, 36, (255, 220, 40))
 
     # ---------- otras pantallas ----------
 
     def titulo(self, dos, record):
-        self.lienzo.fill(c.CREMA)
-        self.texto("NO VOLTEES", c.ANCHO / 2, 180, 170)
+        self.reloj += 1 / c.FPS
+        self.lienzo.blit(self.inicio, ((c.ANCHO - self.inicio.get_width()) / 2, (c.ALTO - self.inicio.get_height()) / 2))
+        self.texto("NO VOLTEES", c.ANCHO / 2, 110, 130, (255, 220, 40))
+        self.texto("Tres personas hacen un tigre", c.ANCHO / 2, 195, 36)
         for i, nombre in enumerate(("1 JUGADOR", "2 JUGADORES")):
-            x, marcado = c.ANCHO / 2 + (-200, 200)[i], dos == bool(i)
-            pygame.draw.rect(self.lienzo, c.TINTA, (x - 170, 340, 340, 90), 0 if marcado else 4, border_radius=18)
-            self.texto(nombre, x, 385, 54, c.CREMA if marcado else c.TINTA)
-        self.texto("Uno corre. El otro es el tigre." if dos else "Corres. La computadora es el tigre.", c.ANCHO / 2, 490, 54)
-        self.tecla("<", c.ANCHO / 2 - 160, 590)
-        self.tecla(">", c.ANCHO / 2 - 80, 590)
-        self.tecla("ESPACIO", c.ANCHO / 2 + 90, 590)
+            x, marcado = c.ANCHO / 2 + (-210, 210)[i], dos == bool(i)
+            caja = pygame.Rect(0, 0, 360, 84)
+            caja.center = (x, 600)
+            pygame.draw.rect(self.lienzo, c.AZUL if marcado else c.NEGRO, caja, border_radius=20)
+            pygame.draw.rect(self.lienzo, c.BLANCO, caja, 4 if marcado else 2, border_radius=20)
+            self.texto(nombre, x, 601, 36, c.BLANCO, borde=False)
+        if int(self.reloj * 2) % 2:
+            self.texto("FLECHAS: elegir   |   ESPACIO: empezar", c.ANCHO / 2, 680, 28)
         if record:
-            self.texto(f"Récord del salón: {record:.1f} s", c.ANCHO / 2, 685, 30)
+            self.texto(f"Récord: {record:.1f} s", c.ANCHO - 130, 30, 22)
 
     def elegir(self):
-        """Antes de jugar: con quien corres."""
-        self.lienzo.fill(c.CREMA)
-        self.texto("¿CON QUIÉN CORRES?", c.ANCHO / 2, 110, 80)
-        actual = self.personaje
-        for i, quien in enumerate(("chica", "chico")):
-            x, marcado = c.ANCHO / 2 + (-220, 220)[i], actual == quien
-            pygame.draw.rect(self.lienzo, c.AZUL if marcado else c.CREMA, (x - 150, 190, 300, 370), 0, border_radius=24)
-            pygame.draw.rect(self.lienzo, c.TINTA, (x - 150, 190, 300, 370), 4, border_radius=24)
-            self.personaje = quien
-            self.persona(x, 470, 1.3, (250, 248, 240), mochila=True, frente=True)
-            self.texto(quien.upper(), x, 520, 54, c.CREMA if marcado else c.TINTA)
-        self.personaje = actual
-        self.tecla("<", c.ANCHO / 2 - 160, 640)
-        self.tecla(">", c.ANCHO / 2 - 80, 640)
-        self.tecla("ESPACIO", c.ANCHO / 2 + 90, 640)
+        self.poner_fondo(self.fondo)
+        self.texto("¿CON QUIÉN CORRES?", c.ANCHO / 2, 90, 64)
+        for i, (quien, figura) in enumerate((("chica", "chica_frente"), ("chico", "chico_frente"))):
+            x, marcado = c.ANCHO / 2 + (-230, 230)[i], self.personaje == quien
+            caja = pygame.Rect(0, 0, 330, 440)
+            caja.center = (x, 400)
+            self.panel(caja, c.AZUL if marcado else (20, 18, 30), 230 if marcado else 150, 26)
+            pygame.draw.rect(self.lienzo, c.BLANCO, caja, 5 if marcado else 2, border_radius=26)
+            self.sprite(figura, x, 540, 330)
+            self.texto(quien.upper(), x, 580, 48)
+        self.texto("FLECHAS: elegir   |   ESPACIO: seguir", c.ANCHO / 2, 680, 28)
 
-    def practica(self, dos, hechas, muestra, dt):
-        """Cada persona prueba sus teclas y ve quien es antes de empezar."""
-        self.reloj += dt
-        self.lienzo.fill(c.CREMA)
-        lados = [(320 if dos else 640, "JUGADOR 1: ERES ELLA", c.AZUL, "<>^", ("izquierda", "derecha", "salta"),
-                  "Desmiente chismosos y junta 3 pruebas", ("tapones", "testigo", "corazon"), ("no oyes al chismoso", "el tigre pierde 1 voz", "+1 de valor")),
-                 (960, "JUGADOR 2: ERES EL TIGRE", c.NARANJA, "ADWS", ("izquierda", "derecha", "salta", "ataca"),
-                  "Atrapa los chismosos que ella deje", ("garra", "megafono"), ("asustas más rápido", "asustas 3 carriles"))]
-        for i, (x, quien, color, teclas, nombres, meta, poderes, hacen) in enumerate(lados[:2 if dos else 1]):
-            self.texto(quien, x, 45, 54, color)
-            self.texto(meta, x, 95, 54)
-            px = x + muestra.carriles[i] * 110
-            for k in (-1.5, -0.5, 0.5, 1.5):
-                pygame.draw.line(self.lienzo, c.GRIS, (x + k * 110, 135), (x + k * 110, 350), 3)
-            sube = math.sin(math.pi * muestra.saltos[i] / 0.5) * 50
-            if i == 0:
-                self.persona(px, 345 - sube, 1.0, (250, 248, 240), mochila=True, frente=False)
-            else:
-                self.tigre(px, 350 - sube, 0.6, 3, muestra.ataque > 0)
-                if muestra.ataque > 0:
-                    for s in (-1, 0, 1):
-                        pygame.draw.line(self.lienzo, c.NARANJA, (px + s * 34 + 20, 150), (px + s * 34 - 20, 270), 12)
-            for j, (letra, nombre) in enumerate(zip(teclas, nombres)):
-                tx = x + (j - (len(teclas) - 1) / 2) * 115
-                self.tecla(letra, tx, 400, True, c.VERDE if letra in hechas else color)
-                self.texto(nombre, tx, 448, 30)
-            for j, (poder, hace) in enumerate(zip(poderes, hacen)):
-                tx = x + (j - (len(poderes) - 1) / 2) * 195
-                self.premio(poder, tx, 560, 0.75)
-                self.texto(hace, tx, 624, 30)
-        self.texto("Prueben todas sus teclas para empezar" if dos else "Prueba tus teclas para empezar", c.ANCHO / 2, 685, 40, c.VERDE)
+    def historia(self, n_escena, n_linea, letras, dos):
+        """Una escena de la historia con su caja de dialogo, como en una novela visual."""
+        self.reloj += 1 / c.FPS
+        escena = ESCENAS[n_escena]
+        self.poner_fondo(self.antiguo if escena["fondo"] == "antiguo" else self.fondo)
+        if escena["sombra"]:                                    # la sombra del tigre crece escena tras escena
+            latido = 1 + 0.03 * math.sin(self.reloj * 3)
+            self.sprite("sombra", 640, 560, escena["sombra"] * latido, alfa=170)
+        quien_habla = escena["lineas"][n_linea][0]
+        for nombre, x, alto in escena["personajes"]:
+            figura = self.quien()["frente"] if nombre == "TU" else nombre
+            habla = (nombre == "TU" and quien_habla == "TU") or (nombre != "TU" and quien_habla
+                                                                  and nombre[:4].upper() in quien_habla.replace("Í", "I"))
+            salto = 10 * abs(math.sin(self.reloj * 10)) if habla else 0
+            self.sprite(figura, x, 560 - salto, alto)
+        if escena.get("controles"):
+            for i, t in enumerate(("<", ">", "^")):
+                self.tecla(t, 310 + i * 70, 200, c.AZUL)
+            if dos:
+                for i, t in enumerate("ADWS"):
+                    self.tecla(t, 795 + i * 70, 200, c.NARANJA)
+        # Caja de dialogo
+        caja = pygame.Rect(40, 560, c.ANCHO - 80, 145)
+        pygame.draw.rect(self.lienzo, (250, 248, 240), caja, border_radius=22)
+        pygame.draw.rect(self.lienzo, c.NEGRO, caja, 5, border_radius=22)
+        texto = escena["lineas"][n_linea][1]
+        if quien_habla == "TIGRE" and not dos:
+            texto = "En este modo, la computadora es el tigre. ¡Corre y no te dejes alcanzar!"
+        if quien_habla:
+            nombre = "TÚ" if quien_habla == "TU" else quien_habla
+            ancho = self.fuentes[28].size(nombre)[0] + 34
+            etiqueta = pygame.Rect(70, 538, ancho, 44)
+            pygame.draw.rect(self.lienzo, COLOR_NOMBRE.get(quien_habla, c.ROJO), etiqueta, border_radius=14)
+            self.texto(nombre, etiqueta.centerx, etiqueta.centery + 1, 28, c.BLANCO, borde=False)
+        self.parrafo(texto[:letras], 80, 598, c.ANCHO - 230, 36, c.NEGRO)
+        if letras >= len(texto) and int(self.reloj * 3) % 2:
+            self.texto("ESPACIO >>", c.ANCHO - 150, 680, 28, c.NEGRO, borde=False)
+        self.texto("ENTER: saltar historia", c.ANCHO - 140, 24, 22)
 
     def victoria(self, p, t, record):
-        self.lienzo.fill(c.CREMA)
-        if t < 1:
-            return self.texto("...", c.ANCHO / 2, c.ALTO / 2, 80)
-        self.gato(820, 440, 2.4, c.GRIS)
-        self.gato(680, 560, 1.0, c.NARANJA)
-        self.persona(400, 570, 1.5, (250, 248, 240), mochila=True, grita=True)
-        azar = random.Random(4)
-        for _ in range(70):
-            x, v = azar.randrange(c.ANCHO), azar.uniform(90, 260)
-            color = azar.choice((c.NARANJA, c.VERDE, c.TINTA))
-            pygame.draw.rect(self.lienzo, color, (x + 20 * math.sin(t * 3 + x), (t - 1) * v % 900 - 100, 12, 18))
-        self.texto("GANÓ JUGADOR 1" if p.dos_jugadores else "¡GANASTE!", 230, 60, 54, c.AZUL)
-        if t > 2:
-            self.texto("Jugador 2, eras un gatito." if p.dos_jugadores else "Era un gatito.", 800, 60, 80)
-        if t > 3.5:
-            puntos = [(1180, 250), (1180, 400), (1180, 550)]
-            for i in range(min(3, int((t - 3.5) / 0.5) + 1)):
-                origen = puntos[2 - i]
-                destino = puntos[0] if i < 2 else (700, 500)
-                pygame.draw.line(self.lienzo, c.NARANJA, (origen[0], origen[1] - 60), (destino[0], destino[1] - 60), 6)
-            for quien, (x, y) in zip(NOMBRES_VOZ, puntos):
-                self.persona(x, y, 0.6, quien=quien)
-        if t > 5:
-            self.texto("Tres voces. Una sola sombra.", c.ANCHO / 2, 640, 54)
-            self.texto(f"{p.t:.1f} s   ·   récord {record:.1f} s   ·   ENTER: otra vez", c.ANCHO / 2, 690, 30)
+        """Volteo: el tigre se encoge hasta ser lo que siempre fue."""
+        self.reloj += 1 / c.FPS
+        self.poner_fondo(self.fondo)
+        if t < 1.2:
+            self.sprite("tigre_ruge", 640, 700, 620 * (1 - 0.15 * t))
+            self.texto("Volteaste...", c.ANCHO / 2, 90, 64)
+        elif t < 2.4:
+            self.sprite("sombra", 640, 700, 560 - 300 * (t - 1.2), alfa=200)
+            self.texto("...y la sombra se encogió...", c.ANCHO / 2, 90, 64)
+        else:
+            self.sprite(self.quien()["frente"], 430, 650, 360)
+            rebote = 10 * abs(math.sin(self.reloj * 5))
+            self.sprite("gatito", 800, 650 - rebote, 200)
+            self.texto("¡Era un gatito!", c.ANCHO / 2, 90, 96, (255, 220, 40))
+            self.texto("Tres voces no hacen un tigre real.", c.ANCHO / 2, 175, 48)
+            if p.dos_jugadores:
+                self.texto("GANÓ JUGADOR 1", c.ANCHO / 2, 235, 36, c.AZUL)
+            self.texto(f"{p.t:.1f} s   |   récord {record:.1f} s   |   ENTER: otra vez", c.ANCHO / 2, 690, 28)
 
     def derrota(self, p, t):
-        self.lienzo.fill(c.GRIS)
-        self.persona(430, 520, 1.5, (250, 248, 240), mochila=True, grita=True)
-        self.persona(870, 520, 1.2, c.GRIS_CLARO, grita=t > 1.5)
-        self.globo("¡UN TIGRE!", 480, 200)
-        self.texto("GANÓ JUGADOR 2: EL TIGRE" if p.dos_jugadores else "TE ATRAPÓ EL MIEDO", c.ANCHO / 2, 70, 80, c.TINTA)
-        self.texto("Ahora tú también lo gritas.", c.ANCHO / 2, 580, 54, c.CREMA)
-        falta = 3 - p.pruebas
-        self.texto("Se acabó el tiempo." if p.tiempo <= 0 else ("Tenías las pruebas. Te faltó voltear." if falta == 0 else "Te faltó 1 prueba" if falta == 1
-                    else f"Te faltaron {falta} pruebas"), c.ANCHO / 2, 632, 40, c.CREMA)
-        self.texto("ENTER: otra vez, cambien de lugar" if p.dos_jugadores else "ENTER: otra vez", c.ANCHO / 2, 685, 40, c.TINTA)
+        self.reloj += 1 / c.FPS
+        self.poner_fondo(self.fondo)
+        self.velo((80, 0, 10), 120)
+        self.sprite("tigre_ruge", 860, 710, 300 + 300 * min(1.0, t * 2))
+        self.sprite(self.quien()["frente"], 360, 670, 360)
+        self.texto("No te atreviste a voltear" if p.vidas > 0 else "¡TE ALCANZÓ!", c.ANCHO / 2, 90, 96, c.ROJO)
+        self.texto("¿O solo era un rumor?", c.ANCHO / 2, 175, 48)
+        if p.dos_jugadores:
+            self.texto("GANÓ JUGADOR 2: EL TIGRE", c.ANCHO / 2, 235, 36, c.NARANJA)
+        if t > 1:
+            self.texto("ENTER: otra vez", c.ANCHO / 2, 690, 28)
 
     def pausa(self):
-        self.texto("PAUSA", c.ANCHO / 2, 300, 170)
-        self.texto("ESC: seguir   ·   Q: salir al título", c.ANCHO / 2, 410, 40)
+        self.velo((10, 10, 20), 170)
+        self.texto("PAUSA", c.ANCHO / 2, 300, 96)
+        self.texto("ESC: seguir   |   Q: menú", c.ANCHO / 2, 400, 36)
 
     def mostrar(self, dt):
         self.temblor = max(0.0, self.temblor - dt * 30)
         dx, dy = (random.uniform(-1, 1) * self.temblor for _ in range(2))
-        self.pantalla.fill(c.TINTA)
+        self.pantalla.fill(c.NEGRO)
         self.pantalla.blit(self.lienzo, (dx, dy))

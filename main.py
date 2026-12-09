@@ -5,7 +5,8 @@ from pathlib import Path
 import pygame
 
 import config as c
-from dibujo import ROJO, Dibujo
+from dibujo import Dibujo
+from historia import ESCENAS
 from partida import Partida
 from sonidos import Sonidos
 
@@ -13,51 +14,43 @@ RECORD = Path(__file__).parent / "record.txt"
 
 # Que letrero sale cuando pasa algo: dice quien y que consigue
 LETREROS = {
-    "testigo": ("J1: un testigo desmiente al tigre: -1 voz", c.AZUL),
-    "tapones": ("J1: no oirás al próximo chismoso", c.AZUL),
-    "corazon": ("J1: +1 de valor", c.AZUL),
-    "tapones_uso": ("¡Los tapones te salvaron del chisme!", c.AZUL),
-    "quitado": ("¡J1 le quitó el poder al tigre!", c.AZUL),
-    "garra": ("J2: asustas el doble de rápido", c.NARANJA),
-    "megafono": ("J2: tu próximo susto es en los 3", c.NARANJA),
-    "zarpazo": ("¡SUSTO! -1 de valor", c.NARANJA),
-    "choque": ("¡CHOQUE! -1 de valor", ROJO),
+    "zarpazo": ("¡TE ALCANZÓ! -1 vida", c.NARANJA),
+    "choque": ("¡CHOQUE! -1 vida", c.ROJO),
     "tigre_choque": ("¡El tigre se chocó!", c.AZUL),
-    "desmentido": ("J1 desmintió el chisme", c.AZUL),
 }
-TEMBLOR = {"choque": 14, "zarpazo": 20, "voz": 10, "rugido": 16, "tigre_choque": 8}
+TEMBLOR = {"choque": 14, "zarpazo": 20, "tigre_choque": 8}
+LETRAS_POR_SEGUNDO = 45
 
 
-class Practica:
-    """Antes de jugar, cada persona aprieta sus teclas y ve moverse a su personaje."""
+class Historia:
+    """Avanza la novela visual: escena, linea y cuantas letras ya se escribieron."""
 
-    TECLAS = {pygame.K_LEFT: ("<", 0, -1), pygame.K_RIGHT: (">", 0, 1), pygame.K_UP: ("^", 0, 0),
-              pygame.K_a: ("A", 1, -1), pygame.K_d: ("D", 1, 1), pygame.K_w: ("W", 1, 0),
-              pygame.K_s: ("S", 1, None)}
+    def __init__(self):
+        self.escena = self.linea = 0
+        self.letras = 0.0
 
-    def __init__(self, dos):
-        self.faltan = set("<>^ADWS" if dos else "<>^")
-        self.hechas = set()
-        self.carriles, self.saltos = [0, 0], [0.0, 0.0]
-        self.listo = self.ataque = 0.0
+    def texto(self):
+        return ESCENAS[self.escena]["lineas"][self.linea][1]
 
-    def tecla(self, k):
-        if k in self.TECLAS:
-            letra, quien, lado = self.TECLAS[k]
-            self.hechas.add(letra)
-            if lado is None:
-                self.ataque = 0.3
-                return
-            self.carriles[quien] = max(-1, min(1, self.carriles[quien] + lado))
-            if lado == 0:
-                self.saltos[quien] = 0.5
+    def siguiente(self):
+        """ESPACIO: si la linea se esta escribiendo, la completa; si no, pasa a la otra.
+        Devuelve True cuando ya no quedan lineas."""
+        if self.letras < len(self.texto()):
+            self.letras = 999
+            return False
+        self.letras, self.linea = 0.0, self.linea + 1
+        if self.linea == len(ESCENAS[self.escena]["lineas"]):
+            self.escena, self.linea = self.escena + 1, 0
+        return self.escena == len(ESCENAS)
 
     def actualizar(self, dt):
-        self.saltos = [max(0.0, s - dt) for s in self.saltos]
-        self.ataque = max(0.0, self.ataque - dt)
-        if self.faltan <= self.hechas:
-            self.listo += dt
-        return self.listo > 0.8
+        antes = int(self.letras)
+        self.letras += dt * LETRAS_POR_SEGUNDO
+        return int(self.letras) > antes and antes < len(self.texto())
+
+    def grito(self):
+        """En las escenas donde alguien grita, suena el rugido al empezar."""
+        return self.linea == 0 and self.letras == 0 and "grito" in ESCENAS[self.escena]
 
 
 class Juego:
@@ -65,9 +58,9 @@ class Juego:
         self.dibujo = Dibujo(pantalla)
         self.sonidos = Sonidos()
         self.proximo_paso = 0.0
-        self.escena = "titulo"          # titulo, elegir, practica, partida, pausa
+        self.escena = "titulo"          # titulo, elegir, historia, partida, pausa
         self.dos_jugadores = True
-        self.partida = self.practica = None
+        self.partida = self.historia = None
         self.t_final = 0.0              # segundos desde que termino la partida
         self.record = float(RECORD.read_text()) if RECORD.exists() else 0.0
         self.abierto = True
@@ -79,7 +72,7 @@ class Juego:
         self.sonidos.empezar_musica()
 
     def tecla(self, k):
-        if self.escena != "partida":
+        if self.escena not in ("partida", "historia"):
             self.sonidos.tocar("boton")
         if self.escena == "titulo":
             if k == pygame.K_ESCAPE:
@@ -94,15 +87,13 @@ class Juego:
             elif k in (pygame.K_LEFT, pygame.K_RIGHT):
                 self.dibujo.personaje = "chica" if k == pygame.K_LEFT else "chico"
             elif k in (pygame.K_SPACE, pygame.K_RETURN):
-                self.practica = Practica(self.dos_jugadores)
-                self.escena = "practica"
-        elif self.escena == "practica":
+                self.historia = Historia()
+                self.escena = "historia"
+        elif self.escena == "historia":
             if k == pygame.K_ESCAPE:
                 self.escena = "titulo"
-            elif k == pygame.K_RETURN:
+            elif k == pygame.K_RETURN or (k == pygame.K_SPACE and self.historia.siguiente()):
                 self.empezar()
-            else:
-                self.practica.tecla(k)
         elif self.escena == "pausa":
             if k == pygame.K_ESCAPE:
                 self.escena = "partida"
@@ -142,15 +133,19 @@ class Juego:
             self.partida.voltear(False)
 
     def actualizar(self, dt):
-        if self.escena == "practica" and self.practica.actualizar(dt):
-            self.empezar()
+        if self.escena == "historia":
+            if self.historia.grito():
+                self.sonidos.tocar("voz")
+            if self.historia.actualizar(dt) and int(self.historia.letras) % 2:
+                self.sonidos.tocar("letra")
         if self.escena != "partida":
             self.sonidos.nivel_musica(0)
             return
         p = self.partida
         p.actualizar(dt)
-        if p.estado in ("intro", "carrera", "cartel"):
-            self.sonidos.nivel_musica(p.voces, 0.2 if p.estado == "cartel" else 0.55)
+        if p.estado in ("intro", "carrera", "cartel", "duelo"):
+            capas = 1 + int(p.progreso() * 3)          # cada tercio del camino suma una capa
+            self.sonidos.nivel_musica(capas, 0.2 if p.estado == "cartel" else 0.55)
         if p.estado == "carrera" and p.ella.salto <= 0 and p.t >= self.proximo_paso:
             self.sonidos.tocar("paso", 0.5)
             self.proximo_paso = p.t + 14 / p.velocidad()
@@ -166,11 +161,7 @@ class Juego:
         d.temblor = max(d.temblor, TEMBLOR.get(evento, 0))
         if evento in ("victoria", "derrota"):
             self.sonidos.parar_musica()
-        if evento == "prueba":
-            self.letrero(f"PRUEBA {self.partida.pruebas} de 3", c.VERDE)
-            if self.partida.pruebas == 3:
-                self.sonidos.tocar("duelo")
-        elif evento in LETREROS:
+        if evento in LETREROS:
             self.letrero(*LETREROS[evento])
         elif evento == "victoria" and (not self.record or self.partida.t < self.record):
             self.record = self.partida.t
@@ -186,8 +177,9 @@ class Juego:
             d.titulo(self.dos_jugadores, self.record)
         elif self.escena == "elegir":
             d.elegir()
-        elif self.escena == "practica":
-            d.practica(self.dos_jugadores, self.practica.hechas, self.practica, dt)
+        elif self.escena == "historia":
+            h = self.historia
+            d.historia(h.escena, h.linea, int(h.letras), self.dos_jugadores)
         elif p.estado == "victoria":
             d.victoria(p, self.t_final, self.record)
         elif p.estado == "derrota":
