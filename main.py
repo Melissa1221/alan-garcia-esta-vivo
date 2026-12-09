@@ -17,8 +17,17 @@ LETREROS = {
     "zarpazo": ("¡TE ALCANZÓ! -1 vida", c.NARANJA),
     "choque": ("¡CHOQUE! -1 vida", c.ROJO),
     "tigre_choque": ("¡El tigre se chocó!", c.AZUL),
+    "corazon": ("+1 VIDA", c.ROJO),
+    "escudo": ("¡ESCUDO!", c.AZUL),
+    "escudo_roto": ("¡El escudo te salvó!", c.AZUL),
+    "mentira": ("¡ES MENTIRA! El tigre se encoge", c.AZUL),
+    "quitado": ("¡Le quitaste el megáfono al tigre!", c.AZUL),
+    "megafono": ("¡El tigre tiene el megáfono!", c.NARANJA),
 }
-TEMBLOR = {"choque": 14, "zarpazo": 20, "tigre_choque": 8}
+# Chispas de colores: donde salen y de que color
+CHISPAS = {"corazon": c.ROJO, "escudo": c.AZUL, "mentira": c.AZUL, "quitado": c.NARANJA,
+           "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA}
+TEMBLOR = {"choque": 14, "zarpazo": 20, "tigre_choque": 8, "voz": 12, "rugido": 16}
 LETRAS_POR_SEGUNDO = 45
 
 
@@ -61,12 +70,15 @@ class Juego:
         self.escena = "titulo"          # titulo, elegir, historia, partida, pausa
         self.dos_jugadores = True
         self.partida = self.historia = None
+        self.vistos = set()             # potenciadores ya explicados: no se repite al reintentar
         self.t_final = 0.0              # segundos desde que termino la partida
         self.record = float(RECORD.read_text()) if RECORD.exists() else 0.0
         self.abierto = True
 
     def empezar(self):
-        self.partida = Partida(self.dos_jugadores)
+        self.partida = Partida(self.dos_jugadores, vistos=self.vistos)
+        self.dibujo.particulas.clear()
+        self.dibujo.grito = None
         self.t_final = self.proximo_paso = 0.0
         self.escena = "partida"
         self.sonidos.empezar_musica()
@@ -161,6 +173,10 @@ class Juego:
         d.temblor = max(d.temblor, TEMBLOR.get(evento, 0))
         if evento in ("victoria", "derrota"):
             self.sonidos.parar_musica()
+        if evento in CHISPAS:
+            d.chispas(*d.pos_ella, CHISPAS[evento], 26 if evento in ("choque", "zarpazo") else 20)
+        if evento == "voz":
+            d.grito = (("gorra", "audifonos", "abuelo")[self.partida.voces - 1], d.reloj)
         if evento in LETREROS:
             self.letrero(*LETREROS[evento])
         elif evento == "victoria" and (not self.record or self.partida.t < self.record):
