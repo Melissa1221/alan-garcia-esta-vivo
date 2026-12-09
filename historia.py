@@ -36,7 +36,7 @@ ESCENAS = (
      "personajes": (("TU", 380, 300), ("tigre_ruge", 900, 330)),
      "lineas": (("TU", "Jugador 1: esquiva todo y llega a la torre. Con las flechas me muevo y salto."),
                 ("tigre_ruge", "Jugador 2: yo te voy a alcanzar. A D me muevo, W salto, S me lanzo."),
-                ("TU", "Y en la torre... ¿me atreveré a voltear?")) },
+                ("TU", "Tres voces lo hicieron... En la torre lo miraré a la cara.")) },
 )
 
 

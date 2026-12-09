@@ -92,12 +92,16 @@ def efectos():
         "quitado": escala((523, 784, 1047), 0.07),
         "megafono": escala((196, 196, 294), 0.09, 0.16, "sierra", 0.28),
         "presentar": escala((880, 1175), 0.1, 0.3, "seno", 0.35),
+        "inhala": suavizar(tono(1, 1, 0.55, "ruido", 0.5, 0.4), 0.15),
+        "mirada": juntar((0, golpe), (0, tono(90, 55, 0.4, "seno", 0.8))),
+        "susto": juntar((0, rugido(0.5, 1.6)), (0, tono(900, 300, 0.25, "cuadrada", 0.25))),
+        "miau": juntar((0, tono(620, 980, 0.22, "seno", 0.5, 0.04)), (0.2, tono(980, 560, 0.4, "seno", 0.5))),
         "letra": tono(700, 700, 0.025, "cuadrada", 0.08),
         "torre": escala((523, 659, 784), 0.1, 0.25, "seno", 0.4),
         "duelo": escala((220, 220, 220, 330), 0.18, 0.22, "cuadrada", 0.28),
         "derrota": juntar((0, rugido(1.4, 1.4)), (0.2, escala((392, 330, 262, 196), 0.2, 0.35))),
-        # silencio de un segundo, maullido y celebracion
-        "victoria": juntar((1.0, tono(620, 980, 0.22, "seno", 0.5, 0.04)), (1.2, tono(980, 560, 0.4, "seno", 0.5)),
+        # el rugido se apaga hacia lo grave, un silencio, el maullido y la celebracion
+        "victoria": juntar((0, cambiar_tono(rugido(0.9, 1.4), 0.6)), (1.0, tono(620, 980, 0.22, "seno", 0.5, 0.04)), (1.2, tono(980, 560, 0.4, "seno", 0.5)),
                            (1.8, escala((523, 659, 784, 1047, 784, 1047, 1319), 0.11, 0.3))),
     }
 
