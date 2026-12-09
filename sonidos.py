@@ -75,20 +75,13 @@ def efectos():
         "zarpazo": juntar((0, golpe), (0, tono(700, 120, 0.2, "sierra", 0.45))),
         "choque": juntar((0, golpe), (0, tono(160, 60, 0.25, "cuadrada", 0.4))),
         "tigre_choque": juntar((0, golpe), (0.1, tono(500, 250, 0.2, "seno", 0.35)), (0.3, tono(420, 200, 0.25, "seno", 0.3))),
-        "prueba": escala((659, 880, 1319), 0.08, 0.28, "seno", 0.4),
-        "testigo": escala((523, 659, 784, 1047), 0.05),
-        "tapones": escala((392, 587), 0.09, 0.3, "seno", 0.4),
-        "corazon": escala((587, 740, 880), 0.09, 0.22, "seno", 0.4),
-        "tapones_uso": juntar((0, tono(1400, 500, 0.3, "cuadrada", 0.2)), (0, golpe)),
-        "garra": escala((220, 277, 330), 0.06, 0.16, "sierra", 0.28),
-        "megafono": escala((196, 196, 294), 0.09, 0.16, "sierra", 0.28),
-        "desmentido": escala((523, 784), 0.07, 0.18, "seno", 0.35),
-        "quitado": escala((784, 523), 0.09),
         "rugido": rugido(0.9, 1.5),
         "voz": juntar((0, rugido(1.2, 1.2)), (0, tono(880, 660, 0.25, "cuadrada", 0.2)), (0.28, tono(880, 660, 0.4, "cuadrada", 0.2))),
         "no_voltees": juntar((0, tono(330, 320, 0.14, "cuadrada", 0.25)), (0.16, tono(220, 210, 0.25, "cuadrada", 0.25))),
         "paso": suavizar(tono(1, 1, 0.05, "ruido", 0.35), 0.3),
         "boton": tono(600, 800, 0.08, "seno", 0.35),
+        "letra": tono(700, 700, 0.025, "cuadrada", 0.08),
+        "torre": escala((523, 659, 784), 0.1, 0.25, "seno", 0.4),
         "duelo": escala((220, 220, 220, 330), 0.18, 0.22, "cuadrada", 0.28),
         "derrota": juntar((0, rugido(1.4, 1.4)), (0.2, escala((392, 330, 262, 196), 0.2, 0.35))),
         # silencio de un segundo, maullido y celebracion
@@ -98,7 +91,7 @@ def efectos():
 
 
 def musica():
-    """Tres capas del mismo largo. Cada voz que grita enciende una mas."""
+    """Tres capas del mismo largo. Cada tercio del camino enciende una mas."""
     negra = 60 / 150
     bajo = (110, 110, 131, 98) * 2
     base, melodia, alarma = [], [], []
