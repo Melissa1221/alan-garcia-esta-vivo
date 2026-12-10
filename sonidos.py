@@ -8,7 +8,7 @@ from pathlib import Path
 import pygame
 
 HZ = 22050
-# Cancion de la carrera. No va en el repo (tiene derechos): si falta, suena la musica sintetizada
+# Cancion de la carrera; si falta el archivo, suena la musica sintetizada
 CANCION = Path(__file__).parent / "musica" / "imbeciles.mp3"
 
 

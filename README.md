@@ -1,4 +1,4 @@
-# No voltees
+# Alan García está vivo
 
 Juego en PyGame para 1 o 2 jugadores sobre el proverbio chino 三人成虎, *"tres personas hacen un tigre"*:
 si tres personas repiten un rumor, termina pareciendo verdad.
@@ -6,7 +6,7 @@ CC431 Computación Gráfica, GameJam 2026-2.
 
 En la tele, un escritor y un vidente aseguran que Alan García está vivo. Eres periodista y corres por
 las vías del Tren Eléctrico hasta Bayóvar para verificarlo, mientras la gente grita que lo vio y el
-chisme te persigue, más grande con cada voz. En Bayóvar te toca lo más difícil: voltear y mirarlo.
+chisme te persigue en forma de Alan, más grande con cada voz. En Bayóvar te toca lo más difícil: voltear y mirarlo.
 
 | | |
 |---|---|
@@ -24,14 +24,14 @@ python -m venv .venv
 | | Teclas |
 |---|---|
 | Jugador 1 (periodista) | ← → cambiar de carril, ↑ saltar, ESPACIO mirar (solo en Bayóvar) |
-| Jugador 2 (el chisme) | A D cambiar de carril, W saltar, S zarpazo de frente, Q / E zarpazo en diagonal |
+| Jugador 2 (Alan) | A D cambiar de carril, W saltar, S manotazo de frente, Q / E manotazo en diagonal |
 | General | ENTER saltar la historia, ESC pausa, P pantalla completa |
 
-En modo 1 jugador el chisme lo maneja la computadora.
+En modo 1 jugador a Alan lo maneja la computadora.
 
-- **Azul** ayuda al periodista y **naranja** es del chisme. El carril donde va a caer el zarpazo se pinta de naranja.
-- Potenciadores: corazón (+1 vida), escudo, "¡desmentido!" (el chisme se encoge) y megáfono (si lo agarra el chisme, su zarpazo cae en los tres carriles).
-- En Bayóvar, cada ESPACIO es una mirada: hay que mirar una vez por cada voz que conserva el chisme.
+- **Azul** ayuda al periodista y **naranja** es de Alan. El carril donde va a caer el zarpazo se pinta de naranja.
+- Potenciadores: corazón (+1 vida), escudo, "¡desmentido!" (Alan se encoge) y megáfono (si lo agarra Alan, su zarpazo cae en los tres carriles).
+- En Bayóvar, cada ESPACIO es una mirada: hay que mirar una vez por cada voz que conserva Alan.
   Si miras mientras ruge, te asustas y pierdes una.
 
 ## Código
@@ -59,7 +59,7 @@ desplazan los puntos lejanos en proporción a `z²`.
 
 ## Arte
 
-Las figuras voxel (personajes, tigre, obstáculos, estación y fondo de Lima) se generaron con IA a
+Las figuras voxel (personajes, Alan, trenes, obstáculos, estación y fondo de Lima) se generaron con IA a
 partir de referencias de estilo, sobre fondo verde. Después se recortaron con `herramientas/recortar.py`
 (máscara por color y componentes conexos con OpenCV). La segunda pisada de la corredora se armó
 espejando solo las piernas con `herramientas/piernas.py`. Las caras son fotos reales recortadas en
@@ -76,9 +76,15 @@ partículas y toda la animación se dibujan con código.
 | [Alan García, 2011](https://commons.wikimedia.org/wiki/File:20_de_Mayo_de_2011_Condecoraci%C3%B3n_al_presidente_de_la_Rep%C3%BAblica_de_Per%C3%BA,_Alan_Garc%C3%ADa_P%C3%A9rez_1_(84)_(5751855775)_(cropped).jpg) | Asamblea Nacional del Ecuador | CC BY-SA 2.0 |
 | [Jaime Bayly, 2024](https://commons.wikimedia.org/wiki/File:Jaime_Bayly_(2024).jpg) | MegaTV | CC BY 3.0 |
 | [Tren de la Línea 1](https://commons.wikimedia.org/wiki/File:Line_1_of_Metro_de_Lima.jpg) | RealJamexBon | CC0 |
-| Tren "Hello Kitty and Friends" (sept. 2026) | El Popular, foto de difusión | Prensa, uso educativo con crédito |
-| Tren "Happy Jiminday" (oct. 2026) | Agencia Andina, foto de difusión | Prensa, uso educativo con crédito |
+| Tren "Hello Kitty and Friends" (sept. 2026), referencia para el tren voxel | El Popular, foto de difusión | Prensa, uso educativo con crédito |
+| Tren "Happy Jiminday" (oct. 2026), referencia para el tren voxel | Agencia Andina, foto de difusión | Prensa, uso educativo con crédito |
 
 Los recortes `arte/sprites/cara_alan.png` y `arte/sprites/cara_bayly.png` se comparten con la misma
 licencia que su foto original. El juego es una sátira sobre cómo se propaga un rumor: las frases del
 escritor y del vidente son paráfrasis de lo que dijeron en público.
+
+### Música
+
+Durante la carrera suena «Imbéciles (Versión Completa)» de
+[Tito Silva Music](https://www.youtube.com/watch?v=OOlNjG-bJLg) (`musica/imbeciles.mp3`).
+Los efectos y la música del resto del juego se sintetizan en `sonidos.py`.
