@@ -5,7 +5,7 @@ from pathlib import Path
 import pygame
 
 import config as c
-from dibujo import Dibujo
+from dibujo import GRITONES, Dibujo
 from historia import ESCENAS
 from partida import Partida
 from sonidos import Sonidos
@@ -15,13 +15,13 @@ RECORD = Path(__file__).parent / "record.txt"
 LETREROS = {
     "zarpazo": ("¡TE ALCANZÓ! -1 vida", c.NARANJA),
     "choque": ("¡CHOQUE! -1 vida", c.ROJO),
-    "tigre_choque": ("¡El chisme se chocó!", c.AZUL),
+    "tigre_choque": ("¡Alan se chocó!", c.AZUL),
     "corazon": ("+1 VIDA", c.ROJO),
     "escudo": ("¡ESCUDO!", c.AZUL),
     "escudo_roto": ("¡El escudo te salvó!", c.AZUL),
-    "mentira": ("¡DESMENTIDO! El chisme se encoge", c.AZUL),
-    "quitado": ("¡Le quitaste el megáfono al chisme!", c.AZUL),
-    "megafono": ("¡El chisme tiene el megáfono!", c.NARANJA),
+    "mentira": ("¡DESMENTIDO! Alan se encoge", c.AZUL),
+    "quitado": ("¡Le quitaste el megáfono a Alan!", c.AZUL),
+    "megafono": ("¡Alan tiene el megáfono!", c.NARANJA),
     "susto": ("¡SUSTO! Espera a que deje de rugir", c.NARANJA),
     "tren": ("¡VIENE EL TREN! Cámbiate de carril", (255, 220, 40)),
 }
@@ -184,7 +184,7 @@ class Juego:
         if evento in CHISPAS:
             d.chispas(*d.pos_ella, CHISPAS[evento], 26 if evento in ("choque", "zarpazo") else 20)
         if evento == "voz":
-            d.grito = (("gorra", "audifonos", "abuelo")[self.partida.gritos - 1], d.reloj)
+            d.grito = (GRITONES[self.partida.gritos - 1], d.reloj)
         if evento in LETREROS:
             self.letrero(*LETREROS[evento])
         elif evento == "victoria" and (not self.record or self.partida.t < self.record):
@@ -223,7 +223,7 @@ def main():
     pygame.mixer.pre_init(22050, -16, 1, 512)
     pygame.init()
     pantalla = pygame.display.set_mode((c.ANCHO, c.ALTO), pygame.SCALED | pygame.RESIZABLE)
-    pygame.display.set_caption("No voltees")
+    pygame.display.set_caption("Alan García está vivo")
     reloj = pygame.time.Clock()
     juego = Juego(pantalla)
     while juego.abierto:
