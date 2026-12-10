@@ -38,7 +38,7 @@ ESCENAS = (
 )
 
 # Fotos "virales" de la segunda escena: cuerpo, cara pegada, pie de foto
-FOTOS = (("tia", "¿Rumbo a París?"), ("cobrador", "¿En el vagón?"), ("gatito", "¿Bayóvar?"))
+FOTOS = (("tia", "¿Rumbo a París?"), ("cobrador", "¿En el vagón?"), ("vecino", "¿Bayóvar?"))
 
 # Solo los protagonistas llevan nombre en la caja de dialogo
 NOMBRES = {"TU": "TÚ", "bayly": "JAIME BAYLY", "psiquico": "VIDENTE", "alan_grita": "ALAN"}

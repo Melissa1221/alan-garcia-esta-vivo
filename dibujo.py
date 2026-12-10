@@ -43,7 +43,7 @@ TRENES = {
 CARAS = {
     "alan_corre": (0.5, 0.12, 0.3), "alan_corre2": (0.5, 0.12, 0.3), "alan_salta": (0.45, 0.13, 0.3),
     "alan_lanza": (0.43, 0.13, 0.28), "alan_grita": (0.51, 0.12, 0.28), "sombra": (0.51, 0.12, 0.28),
-    "gatito": (0.5, 0.25, 0.42), "bayly": (0.42, 0.15, 0.32), "tia": (0.35, 0.16, 0.3), "cobrador": (0.32, 0.13, 0.3),
+    "gatito": (0.5, 0.25, 0.42), "bayly": (0.42, 0.15, 0.32), "tia": (0.35, 0.16, 0.3), "cobrador": (0.32, 0.13, 0.3), "vecino": (0.55, 0.14, 0.3),
 }
 
 
@@ -608,7 +608,6 @@ class Dibujo:
         self.poner_fondo(self.fondo)
         self.texto("ALAN GARCÍA", c.ANCHO / 2, 95, 96, (255, 220, 40))
         self.texto("ESTÁ VIVO", c.ANCHO / 2, 195, 96, (255, 220, 40))
-        self.texto("Tres personas hacen un tigre", c.ANCHO / 2, 270, 36)
         for i, nombre in enumerate(("1 JUGADOR", "2 JUGADORES")):
             x, marcado = c.ANCHO / 2 + (-210, 210)[i], dos == bool(i)
             caja = pygame.Rect(0, 0, 360, 84)
