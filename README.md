@@ -4,7 +4,7 @@ Juego en PyGame de un jugador sobre cómo crece un chisme: si varios lo repiten,
 CC431 Computación Gráfica, GameJam 2026-2.
 
 En la tele, un escritor y un vidente aseguran que Alan García está vivo, y en redes circulan "pruebas".
-Eres periodista y persigues a Alan por las vías del Tren Eléctrico hasta Bayóvar. Él corre adelante,
+Estudias visión por computadora y tu detector de caras encuentra a Alan en tres fotos virales. Lo persigues a Alan por las vías del Tren Eléctrico hasta Bayóvar. Él corre adelante,
 te tira tanques de agua y crece cada vez que alguien grita que lo vio. En Bayóvar te reta:
 *"Demuéstrenlo, pues, imbéciles"*. Tienes que tomarle una foto por cada chismoso para ver quién es en realidad.
 
@@ -29,12 +29,12 @@ En Windows: `.venv\Scripts\pip` y `.venv\Scripts\python`.
 
 | | Teclas |
 |---|---|
-| Periodista | ← → cambiar de carril, ↑ saltar, ESPACIO foto (en la carrera sale borrosa) |
+| Tú | ← → cambiar de carril, ↑ saltar, ESPACIO foto (en la carrera sale borrosa) |
 | General | ENTER saltar la historia, ESC pausa, P pantalla completa |
 
 A Alan lo maneja la computadora: esquiva, salta y tira tanques.
 
-- **Azul** ayuda al periodista y **naranja** es de Alan. El carril por donde rueda el tanque se pinta de naranja: cámbiate o salta.
+- **Azul** te ayuda y **naranja** es de Alan. El carril por donde rueda el tanque se pinta de naranja: cámbiate o salta.
 - Los trenes de la Línea 1 vienen de frente por un carril. Cada vida que pierdes, Alan se aleja.
 - Tres chismosos gritan en el camino y cada grito agranda a Alan; el cobrador además llama un tren y el vecino le pasa el megáfono.
 - Potenciadores: corazón (+1 vida), escudo, "¡desmentido!" (Alan se encoge y se confunde) y megáfono (si lo agarra Alan, tira tanques a los tres carriles).

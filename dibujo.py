@@ -187,7 +187,8 @@ class Dibujo:
         sombra = img.copy()
         sombra.fill((0, 0, 0, 90), special_flags=pygame.BLEND_RGBA_MULT)
         self.lienzo.blit(sombra, sombra.get_rect(center=(centro[0] + 5, centro[1] + 6)))
-        self.lienzo.blit(img, img.get_rect(center=centro))
+        self.caja_cara = img.get_rect(center=centro)    # para el recuadro del detector de caras
+        self.lienzo.blit(img, self.caja_cara)
 
     def corazon(self, x, y, e, color):
         for s in (-1, 1):
@@ -661,7 +662,7 @@ class Dibujo:
         if int(self.reloj * 2) % 2:
             self.texto("CLIC o ESPACIO: empezar", c.ANCHO / 2, 680, 28)
         if record:
-            self.texto(f"Récord: {record:.1f} s", c.ANCHO - 130, 30, 22)
+            self.texto(f"Mejor tiempo: {record:.1f} s", c.ANCHO - 160, 30, 22)
 
     def elegir(self):
         self.poner_fondo(self.fondo)
@@ -728,11 +729,9 @@ class Dibujo:
         self.texto("ÚLTIMO MINUTO: ¿ALAN ESTÁ VIVO?", 250 + (c.ANCHO - 310) / 2, 76, 28, c.NEGRO, borde=False)
 
     def fotos(self, n_linea):
-        """Tres polaroids con la cara de Alan mal pegada; todas firmadas por el mismo."""
+        """Tres polaroids con la cara de Alan mal pegada; el detector de caras las revisa."""
         self.velo((15, 15, 35), 150)
         for i, (cuerpo, pie) in enumerate(FOTOS):
-            if n_linea == 0 and i == 2:
-                continue
             x, angulo = 260 + i * 380, (-6, 4, -3)[i]
             foto = pygame.Surface((300, 360), pygame.SRCALPHA)
             foto.fill((245, 242, 235))
@@ -742,6 +741,15 @@ class Dibujo:
             self.pegar_cara(cuerpo, "cara_alan", 1.1, 8)
             self.texto(pie, 150, 312, 28, c.NEGRO, borde=False)
             self.texto("Foto: J. B.", 235, 345, 22, (110, 105, 100), borde=False)
+            if n_linea == 0:                    # el detector escanea la foto de arriba abajo
+                barrido = 20 + (self.reloj * 220 + i * 90) % 260
+                pygame.draw.line(foto, c.VERDE, (20, barrido), (280, barrido), 4)
+            else:                               # y encuentra la misma cara en las tres
+                caja = self.caja_cara.inflate(16, 16)
+                pygame.draw.rect(foto, c.VERDE, caja, 4)
+                etiqueta = pygame.Rect(caja.x - 2, caja.bottom, 150, 26)
+                pygame.draw.rect(foto, c.VERDE, etiqueta)
+                self.texto(f"ALAN {(97, 94, 99)[i]} %", etiqueta.centerx, etiqueta.centery, 22, c.BLANCO, borde=False)
             self.lienzo = lienzo
             foto = pygame.transform.rotozoom(foto, angulo, 1.0)
             self.lienzo.blit(foto, foto.get_rect(center=(x, 300)))
@@ -899,11 +907,11 @@ class Dibujo:
         if t > 5.6:
             self.panel(pygame.Rect(140, 165, c.ANCHO - 280, 180))
             self.texto("DEMOSTRADO, PUES.", c.ANCHO / 2, 205, 64, (255, 220, 40))
-            self.texto("El chisme solo se cambió de cara.", c.ANCHO / 2, 258, 36)
+            self.texto("Tu detector: ALAN 99 %. La verdad: una cara pegada.", c.ANCHO / 2, 258, 36)
             if p.dos_jugadores:
                 self.texto("GANA J1: lo demostró con fotos", c.ANCHO / 2, 308, 36, c.AZUL)
             else:
-                self.texto(f"{p.t:.1f} s   |   récord {record:.1f} s", c.ANCHO / 2, 308, 36)
+                self.texto(f"{p.t:.1f} s   |   mejor tiempo {record:.1f} s", c.ANCHO / 2, 308, 36)
             self.resultado(p, 385)
             self.texto("ENTER: otra vez", c.ANCHO / 2, 435, 28)
         elif p.dos_jugadores and 2.6 < t < 4.4:
