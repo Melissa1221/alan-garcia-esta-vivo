@@ -7,6 +7,20 @@ import config as c
 CARRILES = (-1, 0, 1)
 
 
+class Caja:
+    """Caja de colision: x en carriles, z en profundidad, y = altura de la base (0 es el piso)."""
+
+    def __init__(self, x, z, ancho, fondo, alto, y=0.0):
+        self.x, self.z, self.y = x, z, y
+        self.ancho, self.fondo, self.alto = ancho, fondo, alto
+
+    def choca(self, otra):
+        """Dos cajas se tocan si se superponen en los tres ejes a la vez."""
+        return (abs(self.x - otra.x) * 2 < self.ancho + otra.ancho
+                and abs(self.z - otra.z) * 2 < self.fondo + otra.fondo
+                and self.y < otra.y + otra.alto and otra.y < self.y + self.alto)
+
+
 class Cosa:
     """Obstaculo o potenciador en la pista."""
 
@@ -15,10 +29,11 @@ class Cosa:
         self.paso_ella = self.paso_tigre = False
         self.pintura = pintura          # solo los trenes
 
-    def ocupa(self, z):
-        """Un tren ocupa su carril desde su frente hasta su cola."""
-        largo = c.LARGO_TREN if self.tipo == "tren" else 0
-        return self.z <= z <= self.z + largo
+    def caja(self):
+        if self.tipo == "tren":                 # z es su frente: la caja va del frente a la cola
+            ancho, alto = c.CAJA_TREN
+            return Caja(self.carril, self.z + c.LARGO_TREN / 2, ancho, c.LARGO_TREN, alto)
+        return Caja(self.carril, self.z, *c.CAJAS.get(self.tipo, c.CAJA_PREMIO))
 
 
 class Corredor:
@@ -43,12 +58,15 @@ class Corredor:
     def en_el_aire(self):
         return 0.06 < self.salto < c.DURA_SALTO - 0.03
 
-    def choca_con(self, cosa):
-        return cosa.carril == self.carril and not (cosa.tipo in c.BAJOS and self.en_el_aire())
+    def caja(self, z):
+        """Su caja donde se ve (x), no en el carril al que va; en el aire sube."""
+        y = c.ALTURA_SALTO if self.en_el_aire() else 0.0
+        return Caja(self.x, z, *c.CUERPO, y)
 
-    def alcanza(self, cosa):
-        """Agarrar perdona: cuenta tambien si aun se desliza hacia ese carril."""
-        return cosa.carril == self.carril or abs(cosa.carril - self.x) < 0.45
+    def toca(self, cosa):
+        """Se revisa en el cuadro en que la cosa cruza su posicion: a 80 de velocidad avanza
+        mas de una caja por cuadro, asi que se le pone a su misma profundidad."""
+        return self.caja(cosa.z).choca(cosa.caja())
 
     def actualizar(self, dt):
         self.salto = max(0.0, self.salto - dt)
@@ -327,11 +345,11 @@ class Partida:
             if cosa.z <= 0 and not cosa.paso_ella:
                 cosa.paso_ella = True
                 if cosa.tipo in c.PREMIOS:
-                    if self.ella.alcanza(cosa):
+                    if self.ella.toca(cosa):
                         self.cosas.remove(cosa)
                         self._agarrar(cosa.tipo)
                     continue
-                if self.ella.choca_con(cosa):
+                if self.ella.toca(cosa):
                     self.cosas.remove(cosa)
                     self._golpear("choque")
                     continue
@@ -344,10 +362,11 @@ class Partida:
     def _avanzar_tren(self, tren, dt):
         """El tren golpea a quien este en su carril mientras pasa, una sola vez."""
         tren.z -= (self.velocidad() + c.VELOCIDAD_TREN) * dt
-        if not tren.paso_ella and tren.ocupa(0) and tren.carril == self.ella.carril:
+        caja = tren.caja()
+        if not tren.paso_ella and self.ella.caja(0).choca(caja):
             tren.paso_ella = True
             self._golpear("choque")
-        if not tren.paso_tigre and tren.ocupa(self.z_tigre()) and tren.carril == self.tigre.carril and self.mareo <= 0:
+        if not tren.paso_tigre and self.tigre.caja(self.z_tigre()).choca(caja) and self.mareo <= 0:
             tren.paso_tigre = True
             self.mareo, self.carga = c.MAREO, 0.0
             self.eventos.append("tigre_choque")
@@ -374,12 +393,12 @@ class Partida:
         self.ultimo_premio, self.aviso_premio = tipo, c.AVISO_PREMIO
 
     def _toca_tigre(self, cosa):
-        if cosa.tipo in c.PARA_TIGRE and self.tigre.alcanza(cosa):
+        if cosa.tipo in c.PARA_TIGRE and self.tigre.toca(cosa):
             self.galope = c.GALOPE
             self.cosas.remove(cosa)
             self._avisar("caballo")
             self.eventos.append("caballo")
-        elif cosa.tipo in c.OBSTACULOS and self.tigre.choca_con(cosa) and self.mareo <= 0:
+        elif cosa.tipo in c.OBSTACULOS and self.tigre.toca(cosa) and self.mareo <= 0:
             self.mareo, self.carga = c.MAREO, 0.0
             self.eventos.append("tigre_choque")
 
@@ -434,8 +453,8 @@ class Partida:
             return
         self.golpe_visible = 0.25
         # Saltar esquiva el zarpazo: siempre hay salida aunque los otros carriles esten tapados
-        en_su_carril = self.rugiendo or self.objetivo == self.ella.carril
-        acerto = en_su_carril and not self.ella.en_el_aire() and self._golpear("zarpazo")
+        yo = self.ella.caja(0)
+        acerto = any(yo.choca(t) for t in self.cajas_tanque(0)) and self._golpear("zarpazo")
         recarga = max(0.6, c.RECARGA - c.RECARGA_POR_VOZ * self.voces)
         if self.galope > 0:
             recarga /= 2
@@ -443,6 +462,11 @@ class Partida:
         self.rugiendo = False
         if not acerto:
             self.eventos.append("fallo")
+
+    def cajas_tanque(self, z):
+        """El tanque (o los tres de la lluvia) a la profundidad z."""
+        carriles = CARRILES if self.rugiendo else (self.objetivo,)
+        return [Caja(k, z, *c.CAJAS["tanque"]) for k in carriles]
 
     def _perder(self, como):
         self.como_perdio = como

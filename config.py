@@ -31,6 +31,12 @@ MAREO = 1.2            # el tigre mareado no puede lanzarse
 # Los tres primeros se saltan, el poste no
 OBSTACULOS = ("cono", "carretilla", "barrera", "poste", "lapiz")
 BAJOS = ("cono", "carretilla", "barrera", "lapiz")
+# Cajas de colision (ancho y fondo en carriles, alto en "pisos"): las bajas se saltan
+CUERPO = (0.5, 0.6, 2.0)
+ALTURA_SALTO = 1.0                 # en el aire, la caja sube a esta altura
+CAJAS = {"cono": (0.5, 0.6, 0.9), "carretilla": (0.7, 0.8, 0.8), "barrera": (0.9, 0.6, 0.85),
+         "poste": (0.3, 0.4, 2.4), "lapiz": (0.9, 0.5, 0.35), "tanque": (0.8, 0.8, 0.9)}
+CAJA_PREMIO = (0.9, 0.9, 1.4)      # generosa: agarrar perdona
 
 # Filas (izquierda, centro, derecha) por nivel; se sube de nivel cada tercio del
 # camino. Toda fila deja una salida.
@@ -49,6 +55,7 @@ TREN_DESDE = 0.3               # aparecen desde este punto del camino
 CADA_TREN = (8.0, 13.0)       # segundos entre trenes
 VELOCIDAD_TREN = 30            # se suma a la velocidad de la pista
 LARGO_TREN = 16                # en unidades de z
+CAJA_TREN = (0.9, 3.0)         # ancho y alto; el fondo es LARGO_TREN
 PINTURAS = ("verde", "verde", "verde", "kitty", "tomas")
 
 CARGA = 0.75           # lo que tarda el tanque en llegar (el carril se pinta)

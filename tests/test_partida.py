@@ -316,3 +316,21 @@ def test_castillo_aparece_una_vez_y_tira_un_lapiz_por_carril():
     assert len(lapices) == 3 and "lapiz" in c.BAJOS
     pasar(p, 0.05)
     assert len([x for x in p.cosas if x.tipo == "lapiz"]) == 3     # no vuelve a tirar
+
+
+def test_las_cajas_bajas_se_saltan_y_las_altas_no():
+    for tipo in c.OBSTACULOS:
+        if tipo == "tren":
+            continue
+        alto = c.CAJAS[tipo][2]
+        assert (alto < c.ALTURA_SALTO) == (tipo in c.BAJOS), tipo
+
+
+def test_el_choque_cuenta_donde_se_ve_no_el_carril_al_que_va():
+    p = en_carrera()
+    p.ella.carril, p.ella.x = 1, 0.1        # acaba de apretar la flecha: aun esta casi en el centro
+    cono = Cosa("cono", 0)
+    cono.z = 0
+    assert p.ella.toca(cono)
+    p.ella.x = 0.9
+    assert not p.ella.toca(cono)
