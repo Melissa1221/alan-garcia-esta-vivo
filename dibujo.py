@@ -434,8 +434,14 @@ class Dibujo:
             for i in range(4):
                 a = self.reloj * 7 + i * math.pi / 2
                 pygame.draw.circle(self.lienzo, (255, 220, 40), (x + 60 * math.cos(a), arriba + 10 + 15 * math.sin(a)), 9)
-        nombre = "J2 ALAN" if p.dos_jugadores else "ALAN"
+        nombre = "J2 ¿ALAN?" if p.dos_jugadores else "¿ALAN?"
         self.etiqueta(nombre + (" + MEGÁFONO" if p.megafono else ""), x, arriba - 30, c.NARANJA)
+        # Parece Alan, pero nadie lo ha confirmado
+        sube = 6 * math.sin(self.reloj * 5)
+        if arriba - 85 > 200:
+            self.texto("?", x, arriba - 85 + sube, 96, (255, 220, 40))
+        else:                                   # muy grande: va al costado para no chocar con el marcador
+            self.texto("?", x + 125, arriba - 30 + sube, 96, (255, 220, 40))
         if p.mareo > 2:
             self.texto("¿?", x + 70, arriba + 10, 48, c.AZUL)
 
@@ -552,7 +558,7 @@ class Dibujo:
             estado, color = "preparando...", (200, 190, 200)
             fraccion = 1 - p.recarga / max(p.recarga, p.recarga_total, 0.01)
             pygame.draw.rect(self.lienzo, c.NARANJA, (c.ANCHO - 300, 70, 268 * fraccion, 8), border_radius=4)
-        self.texto("J2" if p.dos_jugadores else "ALAN", c.ANCHO - (280 if p.dos_jugadores else 272), 45, 28, c.NARANJA)
+        self.texto("J2" if p.dos_jugadores else "¿ALAN?", c.ANCHO - (280 if p.dos_jugadores else 272), 45, 28, c.NARANJA)
         self.texto(estado, c.ANCHO - (150 if p.dos_jugadores else 120), 45, 28, color)
 
     def aviso_premio(self, p):
