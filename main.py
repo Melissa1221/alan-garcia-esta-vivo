@@ -247,6 +247,8 @@ def main():
             elif evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_p:      # lejos de las teclas de J2
                     pygame.display.toggle_fullscreen()
+                elif evento.key == pygame.K_F1:
+                    juego.dibujo.ver_cajas = not juego.dibujo.ver_cajas
                 else:
                     juego.tecla(evento.key)
         juego.actualizar(dt)

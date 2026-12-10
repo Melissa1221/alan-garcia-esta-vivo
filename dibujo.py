@@ -20,6 +20,7 @@ CONCRETO, CONCRETO_OSCURO, CONCRETO_CLARO = (176, 176, 172), (120, 120, 124), (2
 BALASTO, DURMIENTE, RIEL, BORDE = (138, 130, 120), (112, 82, 58), (215, 218, 228), (90, 90, 96)
 
 # Alto en pixeles de cada obstaculo en z = 0
+PIXELES_POR_PISO = 150         # alto en pantalla de una caja de alto 1, a escala 1
 ALTO_COSA = {"cono": 135, "carretilla": 120, "barrera": 125, "poste": 360}
 COLOR_NOMBRE = {"TU": c.AZUL, "alan_grita": c.NARANJA, "bayly": (30, 40, 110), "psiquico": (120, 40, 150)}
 
@@ -124,6 +125,7 @@ class Imagenes:
 class Dibujo:
     def __init__(self, pantalla):
         self.personaje = "chica"
+        self.ver_cajas = False          # F1: muestra las cajas de colision
         self.pantalla = pantalla
         self.lienzo = pygame.Surface((c.ANCHO, c.ALTO))
         self.img = Imagenes()
@@ -571,6 +573,39 @@ class Dibujo:
         if self.reloj < self.mensaje_hasta:          # el letrero baja con easing
             entra = suave((self.reloj - (self.mensaje_hasta - 1.4)) / 0.25)
             self.texto(self.mensaje, c.ANCHO / 2, 150 + 50 * entra, 64, self.color_mensaje)
+        if self.ver_cajas:
+            self.cajas(p)
+
+    def cajas(self, p):
+        """F1: las mismas cajas que usan las reglas, dibujadas en 3D sobre la pista."""
+        zt = p.z_tigre()
+        visibles = [(p.ella.caja(0), c.VERDE), (p.tigre.caja(zt), c.NARANJA)]
+        for cosa in p.cosas:
+            if cosa.z < 70:
+                color = (255, 220, 40) if cosa.tipo == "tren" else (c.ROJO if cosa.tipo in c.OBSTACULOS else c.AZUL)
+                visibles.append((cosa.caja(), color))
+        if p.carga > 0:                         # el tanque mientras rueda hacia ti
+            total = c.CARGA_RUGIDO if p.rugiendo else c.CARGA
+            visibles += [(t, c.NARANJA) for t in p.cajas_tanque(zt * p.carga / total)]
+        for caja, color in visibles:
+            self.caja_3d(caja, color)
+        self.etiqueta_simple("F1: cajas de colisión", 150, 110, (20, 18, 30), 22)
+
+    def caja_3d(self, caja, color):
+        """Proyecta las 8 esquinas de la caja y une las que difieren en un solo eje."""
+        z0, z1 = max(caja.z - caja.fondo / 2, -2.0), caja.z + caja.fondo / 2
+        if z1 <= -2.0:
+            return
+        esquinas = {}
+        for i, x in enumerate((caja.x - caja.ancho / 2, caja.x + caja.ancho / 2)):
+            for j, z in enumerate((z0, z1)):
+                px, py, e = proyectar(x, z)
+                for k, y in enumerate((caja.y, caja.y + caja.alto)):
+                    esquinas[i, j, k] = (px, py - y * PIXELES_POR_PISO * e)
+        for a in esquinas:
+            for b in esquinas:
+                if a < b and sum(u != v for u, v in zip(a, b)) == 1:
+                    pygame.draw.line(self.lienzo, color, esquinas[a], esquinas[b], 2)
 
     def marcador(self, p):
         self.panel(pygame.Rect(16, 14, 360, 70))
