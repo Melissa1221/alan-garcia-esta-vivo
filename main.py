@@ -68,13 +68,12 @@ class Juego:
         self.escena = "titulo"          # titulo, elegir, historia, partida, pausa
         self.dos_jugadores = False
         self.partida = self.historia = None
-        self.vistos = set()             # potenciadores ya explicados, persiste entre partidas
         self.t_final = 0.0              # segundos desde que termino la partida
         self.record = float(RECORD.read_text()) if RECORD.exists() else 0.0
         self.abierto = True
 
     def empezar(self):
-        self.partida = Partida(self.dos_jugadores, vistos=self.vistos)
+        self.partida = Partida(self.dos_jugadores)
         self.dibujo.particulas.clear()
         self.dibujo.grito = None
         self.t_final = self.proximo_paso = 0.0

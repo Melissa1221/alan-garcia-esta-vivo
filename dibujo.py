@@ -23,14 +23,23 @@ BALASTO, DURMIENTE, RIEL, BORDE = (138, 130, 120), (112, 82, 58), (215, 218, 228
 ALTO_COSA = {"cono": 135, "carretilla": 120, "barrera": 125, "poste": 360}
 COLOR_NOMBRE = {"TU": c.AZUL, "alan_grita": c.NARANJA, "bayly": (30, 40, 110), "psiquico": (120, 40, 150)}
 
-# color, nombre corto, nombre largo, explicacion
+# color y nombre corto que se ve sobre el potenciador en la via
 PREMIO = {
-    "corazon": (c.ROJO, "+1 VIDA", "CORAZÓN", "Pásale por encima: +1 vida"),
-    "escudo": (c.AZUL, "ESCUDO", "ESCUDO", "El próximo golpe no te quita vida"),
-    "mentira": (c.AZUL, "¡FALSO!", "¡DESMENTIDO!", "Una fuente seria lo desmiente: Alan se encoge y se confunde"),
-    "megafono": (c.NARANJA, "MEGÁFONO", "MEGÁFONO DE ALAN", "Si Alan lo agarra, tira tanques a los 3 carriles"),
+    "corazon": (c.ROJO, "+1 VIDA"),
+    "escudo": (c.AZUL, "ESCUDO"),
+    "mentira": (c.AZUL, "¡FALSO!"),
+    "megafono": (c.NARANJA, "MEGÁFONO"),
 }
 GRITONES = ("tia", "cobrador", "vecino")
+
+# Frase que sale arriba al agarrar cada potenciador
+AVISOS = {
+    "corazon": (c.ROJO, "CORAZÓN: +1 vida"),
+    "escudo": (c.AZUL, "ESCUDO: el próximo golpe no te quita vida"),
+    "mentira": (c.AZUL, "¡DESMENTIDO! Alan se encoge y se confunde"),
+    "quitado": (c.AZUL, "¡Le quitaste el megáfono a Alan!"),
+    "megafono": (c.NARANJA, "Alan agarró el megáfono: tanques en los 3 carriles"),
+}
 
 # Color del costado y del techo de cada tren
 TRENES = {
@@ -323,7 +332,7 @@ class Dibujo:
         self.sprite(cosa.tipo, x, y + 6 * e, ALTO_COSA[cosa.tipo] * e)
 
     def premio(self, tipo, x, y, e, etiqueta=True):
-        color, corto = PREMIO[tipo][:2]
+        color, corto = PREMIO[tipo]
         flota = 12 * math.sin(self.reloj * 5) * e
         cy, r = y - 95 * e + flota, 52 * e
         brillo = pygame.Surface((int(r * 5), int(r * 5)), pygame.SRCALPHA)
@@ -494,8 +503,8 @@ class Dibujo:
         self.mover_particulas(dt)
         self.gritando(p)
         self.marcador(p)
-        if p.presentando is not None:
-            self.presentar(p)
+        if p.aviso_premio > 0:
+            self.aviso_premio(p)
         if p.estado == "intro":
             self.texto("¡CORRE!", c.ANCHO / 2, 250, 130, (255, 220, 40))
         if 0.9 < p.progreso() < 0.97 and p.estado == "carrera":
@@ -546,30 +555,14 @@ class Dibujo:
         self.texto("J2" if p.dos_jugadores else "ALAN", c.ANCHO - (280 if p.dos_jugadores else 272), 45, 28, c.NARANJA)
         self.texto(estado, c.ANCHO - (150 if p.dos_jugadores else 120), 45, 28, color)
 
-    def presentar(self, p):
-        """Foco y explicacion del potenciador que aparece por primera vez."""
-        cosa = p.presentando
-        x, y, e = proyectar(cosa.carril, cosa.z)
-        cy = y - 95 * e
-        sombra = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
-        sombra.fill((10, 10, 20, 190))
-        pygame.draw.circle(sombra, (0, 0, 0, 0), (x, cy), 120)
-        self.lienzo.blit(sombra, (0, 0))
-        self.premio(cosa.tipo, x, y, max(e, 0.9), etiqueta=False)
-        pygame.draw.circle(self.lienzo, c.BLANCO, (x, cy), 120 + 6 * math.sin(self.reloj * 8), 4)
-        color, _, nombre, explica = PREMIO[cosa.tipo]
-        if cosa.tipo == "megafono":
-            explica = "Es de Alan: con él tira tanques a los 3 carriles"
-        caja = pygame.Rect(0, 0, 900, 140)
-        caja.center = (c.ANCHO / 2, 635)
-        pygame.draw.rect(self.lienzo, color, caja, border_radius=24)
-        pygame.draw.rect(self.lienzo, c.BLANCO, caja, 5, border_radius=24)
-        self.texto(nombre, c.ANCHO / 2, 597, 48)
-        self.texto(explica, c.ANCHO / 2, 645, 28)
-        if cosa.tipo == "megafono":
-            self.texto("J1: ¡agárralo tú primero para quitárselo!", c.ANCHO / 2, 680, 28, (255, 220, 40))
-        elif cosa.tipo == "corazon":
-            self.texto("¡Nuevo!", c.ANCHO / 2, 680, 28, (255, 220, 40))
+    def aviso_premio(self, p):
+        """Lo que hace el potenciador recien agarrado, en una frase arriba."""
+        color, frase = AVISOS[p.ultimo_premio]
+        caja = pygame.Rect(0, 0, 820, 56)
+        caja.center = (c.ANCHO / 2, 128)
+        pygame.draw.rect(self.lienzo, color, caja, border_radius=18)
+        pygame.draw.rect(self.lienzo, c.BLANCO, caja, 4, border_radius=18)
+        self.texto(frase, c.ANCHO / 2, 129, 28)
 
     def gritando(self, p):
         """Persona que entra por un costado y grita durante la carrera."""

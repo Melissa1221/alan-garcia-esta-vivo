@@ -4,7 +4,7 @@ from robots import DT, RobotElla, RobotTigre, jugar
 
 
 def en_carrera(**cambios):
-    p = Partida(dos_jugadores=True, semilla=1, vistos=set(c.PREMIOS))
+    p = Partida(dos_jugadores=True, semilla=1)
     p.estado, p.t, p.proxima_fila, p.proximo_premio, p.proximo_tren = "carrera", 20.0, 9999, 9999, 9999
     for nombre, valor in cambios.items():
         setattr(p, nombre, valor)
@@ -253,17 +253,14 @@ def test_cada_chismoso_hace_algo_distinto():
     assert p.gritos == 3 and p.megafono
 
 
-def test_cada_potenciador_se_explica_una_sola_vez():
-    vistos = set()
-    p = Partida(semilla=1, vistos=vistos)
+def test_agarrar_un_potenciador_no_detiene_el_juego():
+    p = Partida(semilla=1)
     p.estado, p.t = "carrera", 20.0
     poner(p, "corazon", segundos=0.6)
-    pasar(p, 0.05)
-    assert p.presentando is not None and "corazon" in vistos
     t = p.t
     pasar(p, 1.0)
-    assert p.t == t          # el juego se detiene mientras explica
-
+    assert p.t > t + 0.5
+    assert p.ultimo_premio == "corazon" and p.aviso_premio > 0
 
 def test_la_mentira_no_se_deshace_al_cuadro_siguiente():
     p = en_carrera(recorrido=c.META * 0.6)

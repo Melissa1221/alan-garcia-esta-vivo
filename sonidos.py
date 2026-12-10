@@ -95,7 +95,6 @@ def efectos():
         "mentira": escala((784, 659, 523, 392), 0.07, 0.2, "seno", 0.35),
         "quitado": escala((523, 784, 1047), 0.07),
         "megafono": escala((196, 196, 294), 0.09, 0.16, "sierra", 0.28),
-        "presentar": escala((880, 1175), 0.1, 0.3, "seno", 0.35),
         "inhala": suavizar(tono(1, 1, 0.55, "ruido", 0.5, 0.4), 0.15),
         "mirada": juntar((0, tono(1800, 1500, 0.04, "cuadrada", 0.3)), (0.07, tono(1100, 900, 0.06, "cuadrada", 0.3)),
                          (0, tono(90, 55, 0.4, "seno", 0.8))),

@@ -58,9 +58,9 @@ class Corredor:
 
 
 class Partida:
-    RELOJES = ("invulnerable", "freno", "recarga", "mareo", "golpe_visible", "aviso_foto", "buffer_salto")
+    RELOJES = ("invulnerable", "freno", "recarga", "mareo", "golpe_visible", "aviso_foto", "buffer_salto", "aviso_premio")
 
-    def __init__(self, dos_jugadores=False, semilla=None, vistos=None):
+    def __init__(self, dos_jugadores=False, semilla=None):
         self.azar = random.Random(semilla)
         self.dos_jugadores = dos_jugadores
         self.estado = "intro"           # intro, carrera, entrando, duda, torre, victoria, derrota
@@ -89,9 +89,7 @@ class Partida:
         self.ultima_fila = None
         self.premios = list(c.PRIMEROS_PREMIOS)
         self.proximo_premio = self.premios[0][0]
-        # Viene de afuera para no repetir la explicacion al reintentar
-        self.vistos = set() if vistos is None else vistos
-        self.presentando, self.t_presenta = None, 0.0
+        self.ultimo_premio = None
         self.hitstop = 0.0
         self.golpes_por_tramo = [0] * 10   # golpes por decimo del camino, para la pantalla final
         self.ia_espera = 0.0
@@ -181,11 +179,6 @@ class Partida:
             return
         if self.hitstop > 0:                    # hitstop: congela unos cuadros para que el golpe se sienta
             self.hitstop -= dt
-            return
-        if self.t_presenta > 0:
-            self.t_presenta -= dt
-            if self.t_presenta <= 0:
-                self.presentando = None
             return
         if self.estado == "entrando":
             self.entrada -= dt
@@ -305,10 +298,6 @@ class Partida:
                 self._avanzar_tren(cosa, dt)
                 continue
             cosa.z -= paso
-            if cosa.tipo in c.PREMIOS and cosa.tipo not in self.vistos and cosa.z < c.PRESENTAR_A:
-                self.vistos.add(cosa.tipo)
-                self.presentando, self.t_presenta = cosa, c.PRESENTAR
-                self.eventos.append("presentar")
             if cosa.z <= 0 and not cosa.paso_ella:
                 cosa.paso_ella = True
                 if cosa.tipo in c.PREMIOS:
@@ -350,12 +339,18 @@ class Partida:
             self.mareo, self.carga = c.MENTIRA, 0.0
         else:
             tipo = "quitado"                    # agarro el megafono del tigre
+        self._avisar(tipo)
         self.eventos.append(tipo)
+
+    def _avisar(self, tipo):
+        """Frase corta arriba de la pantalla con lo que hace el potenciador."""
+        self.ultimo_premio, self.aviso_premio = tipo, c.AVISO_PREMIO
 
     def _toca_tigre(self, cosa):
         if cosa.tipo in c.PARA_TIGRE and self.tigre.alcanza(cosa):
             self.megafono = True
             self.cosas.remove(cosa)
+            self._avisar("megafono")
             self.eventos.append("megafono")
         elif cosa.tipo in c.OBSTACULOS and self.tigre.choca_con(cosa) and self.mareo <= 0:
             self.mareo, self.carga = c.MAREO, 0.0
