@@ -1,6 +1,6 @@
 # Alan García está vivo
 
-Juego en PyGame para 1 o 2 jugadores sobre cómo crece un chisme: si varios lo repiten, termina pareciendo verdad.
+Juego en PyGame de un jugador sobre cómo crece un chisme: si varios lo repiten, termina pareciendo verdad.
 CC431 Computación Gráfica, GameJam 2026-2.
 
 En la tele, un escritor y un vidente aseguran que Alan García está vivo, y en redes circulan "pruebas".
@@ -15,19 +15,24 @@ te tira tanques de agua y crece cada vez que alguien grita que lo vio. En Bayóv
 
 ## Cómo jugar
 
+Necesita Python 3.12 o 3.13.
+
 ```
-python -m venv .venv
+git clone https://github.com/Melissa1221/alan-garcia-esta-vivo
+cd alan-garcia-esta-vivo
+python3 -m venv .venv
 .venv/bin/pip install -r requirements.txt
 .venv/bin/python main.py
 ```
 
+En Windows: `.venv\Scripts\pip` y `.venv\Scripts\python`.
+
 | | Teclas |
 |---|---|
-| Jugador 1 (periodista) | ← → cambiar de carril, ↑ saltar, ESPACIO foto (en la carrera sale borrosa) |
-| Jugador 2 (Alan) | A D cambiar de carril, W saltar, S tanque de frente, Q / E tanque en diagonal |
+| Periodista | ← → cambiar de carril, ↑ saltar, ESPACIO foto (en la carrera sale borrosa) |
 | General | ENTER saltar la historia, ESC pausa, P pantalla completa |
 
-En modo 1 jugador a Alan lo maneja la computadora.
+A Alan lo maneja la computadora: esquiva, salta y tira tanques.
 
 - **Azul** ayuda al periodista y **naranja** es de Alan. El carril por donde rueda el tanque se pinta de naranja: cámbiate o salta.
 - Los trenes de la Línea 1 vienen de frente por un carril. Cada vida que pierdes, Alan se aleja.
