@@ -1,23 +1,15 @@
-"""Recorta una cara en ovalo con borde blanco, como una foto pegada.
+"""Recorta una cara en un cuadrado con borde blanco, como una foto pegada.
 
-Uso: python herramientas/cara.py <foto> <salida.png> <cx> <cy> <rx> <ry>
-(cx, cy) es el centro de la cara en la foto; rx, ry los radios del ovalo.
+Uso: python herramientas/cara.py <foto> <salida.png> <cx> <cy> <lado>
+(cx, cy) es el centro de la cara en la foto y lado el tamano del cuadrado.
 Necesita pillow.
 """
 import sys
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageOps
 
 foto, salida = sys.argv[1], sys.argv[2]
-cx, cy, rx, ry = (int(v) for v in sys.argv[3:7])
-borde = max(4, rx // 12)
-
-img = Image.open(foto).convert("RGBA").crop((cx - rx, cy - ry, cx + rx, cy + ry))
-lienzo = Image.new("RGBA", (2 * (rx + borde), 2 * (ry + borde)), (0, 0, 0, 0))
-dibujo = ImageDraw.Draw(lienzo)
-dibujo.ellipse((0, 0, lienzo.width - 1, lienzo.height - 1), fill=(255, 255, 255, 255))
-mascara = Image.new("L", img.size, 0)
-ImageDraw.Draw(mascara).ellipse((0, 0, img.width - 1, img.height - 1), fill=255)
-mascara = mascara.filter(ImageFilter.GaussianBlur(1))
-lienzo.paste(img, (borde, borde), mascara)
-lienzo.save(salida)
+cx, cy, lado = (int(v) for v in sys.argv[3:6])
+mitad = lado // 2
+img = Image.open(foto).convert("RGB").crop((cx - mitad, cy - mitad, cx + mitad, cy + mitad))
+ImageOps.expand(img, border=max(4, lado // 25), fill="white").save(salida)
