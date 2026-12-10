@@ -191,6 +191,9 @@ class Juego:
             d.chispas(*d.pos_ella, CHISPAS[evento], 26 if evento in ("choque", "zarpazo") else 20)
         if evento == "voz":
             d.grito = (GRITONES[self.partida.gritos - 1], d.reloj)
+        elif evento == "castillo":
+            d.grito = ("castillo", d.reloj)
+            self.sonidos.tocar("voz")
         if evento in LETREROS:
             self.letrero(*LETREROS[evento])
         elif evento == "victoria" and (not self.record or self.partida.t < self.record):

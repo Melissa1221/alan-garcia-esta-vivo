@@ -294,3 +294,16 @@ def test_con_un_tren_la_fila_igual_deja_salida():
             nueva = p._con_salida(fila, {carril})
             libres = [t for k, t in zip((-1, 0, 1), nueva) if k != carril and (t is None or t in c.BAJOS)]
             assert libres, (fila, carril, nueva)
+
+
+def test_castillo_aparece_una_vez_y_tira_un_lapiz_por_carril():
+    p = Partida(semilla=1)
+    p.estado, p.t = "carrera", 40.0
+    p.gritos = p.voces = 2
+    p.proximo_tren = 999.0          # sin trenes, que le quitarian un carril a los lapices
+    p.recorrido = c.META * c.CASTILLO + 1
+    pasar(p, 0.05)
+    lapices = [x for x in p.cosas if x.tipo == "lapiz"]
+    assert p.castillo and len(lapices) == 3 and "lapiz" in c.BAJOS
+    pasar(p, 0.05)
+    assert len([x for x in p.cosas if x.tipo == "lapiz"]) == 3     # no vuelve a tirar

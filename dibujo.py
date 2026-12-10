@@ -54,6 +54,7 @@ CARAS = {
     "alan_corre": (0.5, 0.12, 0.3), "alan_corre2": (0.5, 0.12, 0.3), "alan_salta": (0.45, 0.13, 0.3),
     "alan_lanza": (0.43, 0.13, 0.28), "alan_grita": (0.51, 0.12, 0.28), "sombra": (0.51, 0.12, 0.28),
     "bayly": (0.42, 0.15, 0.32), "tia": (0.35, 0.16, 0.3), "cobrador": (0.32, 0.13, 0.3), "vecino": (0.55, 0.14, 0.3),
+    "castillo": (0.52, 0.16, 0.32),
 }
 
 
@@ -351,8 +352,24 @@ class Dibujo:
             return
         if cosa.tipo in PREMIO:
             return self.premio(cosa.tipo, x, y, e)
+        if cosa.tipo == "lapiz":
+            return self.lapiz(x, y, e)
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 70 * e, y - 12 * e, 140 * e, 24 * e))
         self.sprite(cosa.tipo, x, y + 6 * e, ALTO_COSA[cosa.tipo] * e)
+
+    def lapiz(self, x, y, e):
+        """Lapiz gigante echado sobre el carril: borrador, cuerpo amarillo y punta."""
+        largo, grueso = 230 * e, 46 * e
+        izq, arriba = x - largo / 2, y - grueso - 4 * e
+        pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 110 * e, y - 10 * e, 220 * e, 20 * e))
+        pygame.draw.rect(self.lienzo, (240, 140, 160), (izq, arriba, 26 * e, grueso))                 # borrador
+        pygame.draw.rect(self.lienzo, (170, 170, 175), (izq + 26 * e, arriba, 12 * e, grueso))        # metal
+        pygame.draw.rect(self.lienzo, (250, 200, 40), (izq + 38 * e, arriba, largo - 78 * e, grueso)) # cuerpo
+        punta = izq + largo - 40 * e
+        pygame.draw.polygon(self.lienzo, (230, 190, 140), [(punta, arriba), (punta, arriba + grueso), (punta + 40 * e, arriba + grueso / 2)])
+        pygame.draw.polygon(self.lienzo, (40, 40, 45), [(punta + 26 * e, arriba + grueso * 0.32), (punta + 26 * e, arriba + grueso * 0.68),
+                                                        (punta + 40 * e, arriba + grueso / 2)])
+        pygame.draw.rect(self.lienzo, BORDE, (izq, arriba, largo - 40 * e, grueso), max(1, int(3 * e)))
 
     def premio(self, tipo, x, y, e, etiqueta=True):
         color, corto = PREMIO[tipo]
@@ -610,18 +627,24 @@ class Dibujo:
         if t > 2.2:
             self.grito = None
             return
-        lado = -1 if quien != "cobrador" else 1
+        lado = 1 if quien in ("cobrador", "castillo") else -1
         entra = suave(t / 0.3) - suave((t - 1.8) / 0.4)
         x = c.ANCHO / 2 + lado * (c.ANCHO / 2 + 150 - 330 * entra)
         arriba = self.sprite(quien, x, c.ALTO - 40, 330)
-        frase = ("¡Mi grupo de WhatsApp lo confirma!", "¡Bayóvar, Bayóvar! ¡Va adelante!", "¡Yo lo vi! Bueno, mi primo.")[min(2, p.gritos - 1)]
+        if quien == "castillo":
+            self.pegar_cara("castillo", "cara_castillo")
+            frase = "¡Palabra de maestro! ¡Lápiz, lápiz!"
+        else:
+            frase = ("¡Mi grupo de WhatsApp lo confirma!", "¡Bayóvar, Bayóvar! ¡Va adelante!", "¡Yo lo vi! Bueno, mi primo.")[min(2, p.gritos - 1)]
         globo = pygame.Rect(0, 0, self.fuentes[28].size(frase)[0] + 40, 70)
         globo.midbottom = (x - lado * 60, arriba + 10)
         globo.clamp_ip(self.lienzo.get_rect())
         pygame.draw.rect(self.lienzo, c.BLANCO, globo, border_radius=24)
         pygame.draw.rect(self.lienzo, c.NEGRO, globo, 4, border_radius=24)
         self.texto(frase, globo.centerx, globo.centery, 28, c.NEGRO, borde=False)
-        if t < 1.4:
+        if t < 1.4 and quien == "castillo":
+            self.texto("¡LLUEVEN LÁPICES! ¡SALTA!", c.ANCHO / 2, 135, 48, c.NARANJA)
+        elif t < 1.4:
             self.texto(f"¡MÁS GENTE LE CREE! {p.voces}/3", c.ANCHO / 2, 135, 48, c.NARANJA)
             if p.gritos == 3:
                 self.texto("...y le pasó el megáfono", c.ANCHO / 2, 180, 36, c.NARANJA)

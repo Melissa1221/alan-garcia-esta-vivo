@@ -34,6 +34,7 @@ En Windows: `.venv\Scripts\pip` y `.venv\Scripts\python`.
 
 A Alan lo maneja la computadora: esquiva, salta y tira tanques.
 
+- A mitad de camino aparece Castillo y tira un lápiz gigante por carril: hay que saltar.
 - **Azul** te ayuda y **naranja** es de Alan. El carril por donde rueda el tanque se pinta de naranja: cámbiate o salta.
 - Los trenes de la Línea 1 vienen de frente por un carril. Cada vida que pierdes, Alan se aleja.
 - Tres chismosos gritan en el camino y cada grito agranda a Alan; el cobrador además llama un tren y el vecino le pasa el megáfono.
@@ -82,6 +83,7 @@ San Juan de Lurigancho con el viaducto de la Línea 1.
 |---|---|---|
 | [Alan García, 2011](https://commons.wikimedia.org/wiki/File:20_de_Mayo_de_2011_Condecoraci%C3%B3n_al_presidente_de_la_Rep%C3%BAblica_de_Per%C3%BA,_Alan_Garc%C3%ADa_P%C3%A9rez_1_(84)_(5751855775)_(cropped).jpg) | Asamblea Nacional del Ecuador | CC BY-SA 2.0 |
 | [Jaime Bayly, 2024](https://commons.wikimedia.org/wiki/File:Jaime_Bayly_(2024).jpg) | MegaTV | CC BY 3.0 |
+| [Pedro Castillo Terrones](https://commons.wikimedia.org/wiki/File:Pedro_Castillo_Terrones.jpg) | Ministerio de Defensa del Perú | CC BY 2.0 |
 | [Cerros de San Juan de Lurigancho y el viaducto](https://commons.wikimedia.org/wiki/File:V%C3%ADas_del_tren_desde_lejos_-_panoramio.jpg) (fondo) | G Garro | CC BY-SA 3.0 |
 | [Tren de la Línea 1](https://commons.wikimedia.org/wiki/File:Line_1_of_Metro_de_Lima.jpg) | RealJamexBon | CC0 |
 | Tren "Hello Kitty and Friends" (sept. 2026), referencia para el tren voxel | El Popular, foto de difusión | Prensa, uso educativo con crédito |

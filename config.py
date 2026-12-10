@@ -29,8 +29,8 @@ INVULNERABLE, FRENO = 1.0, 0.35
 MAREO = 1.2            # el tigre mareado no puede lanzarse
 
 # Los tres primeros se saltan, el poste no
-OBSTACULOS = ("cono", "carretilla", "barrera", "poste")
-BAJOS = ("cono", "carretilla", "barrera")
+OBSTACULOS = ("cono", "carretilla", "barrera", "poste", "lapiz")
+BAJOS = ("cono", "carretilla", "barrera", "lapiz")
 
 # Filas (izquierda, centro, derecha) por nivel; se sube de nivel cada tercio del
 # camino. Toda fila deja una salida.
@@ -56,6 +56,7 @@ RECARGA = 2.0
 RECARGA_SI_FALLA = 0.4
 
 GRITOS = (0.25, 0.5, 0.75)     # fracciones del camino donde grita cada chismoso
+CASTILLO = 0.62                # ahi aparece Castillo y tira sus lapices
 RECARGA_POR_VOZ = 0.2          # cada voz acorta la recarga de Alan
 SIN_ZARPAZOS = 8.0             # segundos iniciales sin ataques
 

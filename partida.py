@@ -90,6 +90,7 @@ class Partida:
         self.premios = list(c.PRIMEROS_PREMIOS)
         self.proximo_premio = self.premios[0][0]
         self.ultimo_premio = None
+        self.castillo = False           # ya aparecio Castillo
         self.hitstop = 0.0
         self.golpes_por_tramo = [0] * 10   # golpes por decimo del camino, para la pantalla final
         self.ia_espera = 0.0
@@ -212,6 +213,7 @@ class Partida:
             self._poner_tren()
             self._avanzar(dt)
             self._gritar()
+            self._lapices()
         if self.estado == "carrera" and self.recorrido >= c.META:
             self._llegar_a_la_torre()
         if self.estado == "carrera":
@@ -282,6 +284,15 @@ class Partida:
                 self.proximo_tren = self.t
             elif self.gritos == 3:
                 self.megafono = True
+
+    def _lapices(self):
+        """Castillo aparece una sola vez y tira un lapiz por carril: hay que saltar."""
+        if self.castillo or self.progreso() < c.CASTILLO:
+            return
+        self.castillo = True
+        fila = self._con_salida(("lapiz",) * len(CARRILES), self.carriles_con_tren())
+        self.cosas += [Cosa(tipo, k) for k, tipo in zip(CARRILES, fila) if tipo]
+        self.eventos.append("castillo")
 
     def z_tigre(self):
         """Distancia a la que corre Alan: se aleja con cada vida perdida; mareado, te le acercas."""
