@@ -103,12 +103,24 @@ class Juego:
             elif k == pygame.K_RETURN or (k == pygame.K_SPACE and self.historia.siguiente()):
                 self.empezar()
         elif self.escena == "pausa":
-            if k == pygame.K_ESCAPE:
+            if k in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
                 self.escena = "partida"
             elif k == pygame.K_q:
                 self.escena = "titulo"
+            elif k in (pygame.K_LEFT, pygame.K_RIGHT):
+                paso = 0.2 if k == pygame.K_RIGHT else -0.2
+                self.sonidos.volumen = round(min(1.0, max(0.0, self.sonidos.volumen + paso)), 1)
         else:
             self.tecla_partida(k)
+
+    def clic(self, pos):
+        """El mouse hace lo mismo que la tecla de la pantalla en la que estas."""
+        if self.escena == "elegir":
+            self.dibujo.personaje = "chica" if pos[0] < c.ANCHO / 2 else "chico"
+        if self.escena in ("titulo", "elegir", "historia"):
+            self.tecla(pygame.K_SPACE)
+        elif self.escena == "pausa":
+            self.escena = "partida"
 
     def tecla_partida(self, k):
         p = self.partida
@@ -201,7 +213,7 @@ class Juego:
         elif p.estado in ("duda", "torre"):
             d.torre_escena(p, 0 if self.escena == "pausa" else dt)
             if self.escena == "pausa":
-                d.pausa()
+                d.pausa(self.sonidos.volumen)
         elif p.estado == "victoria":
             d.victoria(p, self.t_final, self.record)
         elif p.estado == "derrota":
@@ -209,7 +221,7 @@ class Juego:
         else:
             d.carrera(p, 0 if self.escena == "pausa" else dt)
             if self.escena == "pausa":
-                d.pausa()
+                d.pausa(self.sonidos.volumen)
         d.mostrar(dt)
 
 
@@ -227,6 +239,8 @@ def main():
                 juego.abierto = False
             elif evento.type == pygame.WINDOWFOCUSLOST and juego.escena == "partida":
                 juego.escena = "pausa"
+            elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
+                juego.clic(evento.pos)
             elif evento.type == pygame.KEYDOWN:
                 if evento.key == pygame.K_p:      # lejos de las teclas de J2
                     pygame.display.toggle_fullscreen()

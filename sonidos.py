@@ -157,6 +157,7 @@ class Sonidos:
                           for n in ("carril", "salto", "paso", "tigre_carril", "letra")}
         self.capas = musica()
         self.cancion_estado = "parada"         # parada, sonando o en pausa
+        self.volumen = 1.0                     # volumen de la musica, se cambia en la pausa
 
     def hay_cancion(self):
         return self.activo and CANCION.exists()
@@ -167,13 +168,13 @@ class Sonidos:
             return
         if sonar and self.cancion_estado == "parada":
             pygame.mixer.music.load(str(CANCION))
-            pygame.mixer.music.set_volume(0.6)
             pygame.mixer.music.play(-1)
         elif sonar and self.cancion_estado == "en pausa":
             pygame.mixer.music.unpause()
         elif not sonar and self.cancion_estado == "sonando":
             pygame.mixer.music.pause()
         if sonar:
+            pygame.mixer.music.set_volume(0.6 * self.volumen)
             self.cancion_estado = "sonando"
         elif self.cancion_estado == "sonando":
             self.cancion_estado = "en pausa"
@@ -201,7 +202,7 @@ class Sonidos:
     def nivel_musica(self, voces, volumen=0.55):
         if self.activo:
             for i in range(3):
-                pygame.mixer.Channel(i).set_volume(volumen if voces > i else 0)
+                pygame.mixer.Channel(i).set_volume(volumen * self.volumen if voces > i else 0)
 
     def parar_musica(self):
         if self.activo:

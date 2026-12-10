@@ -630,7 +630,7 @@ class Dibujo:
         pygame.draw.rect(self.lienzo, c.BLANCO, caja, 4, border_radius=20)
         self.texto("JUGAR", c.ANCHO / 2, 601, 36, c.BLANCO, borde=False)
         if int(self.reloj * 2) % 2:
-            self.texto("ESPACIO: empezar", c.ANCHO / 2, 680, 28)
+            self.texto("CLIC o ESPACIO: empezar", c.ANCHO / 2, 680, 28)
         if record:
             self.texto(f"Récord: {record:.1f} s", c.ANCHO - 130, 30, 22)
 
@@ -645,7 +645,7 @@ class Dibujo:
             pygame.draw.rect(self.lienzo, c.BLANCO, caja, 5 if marcado else 2, border_radius=26)
             self.sprite(figura, x, 540, 330)
             self.texto(quien.upper(), x, 580, 48)
-        self.texto("FLECHAS: elegir   |   ESPACIO: seguir", c.ANCHO / 2, 680, 28)
+        self.texto("CLIC en uno, o FLECHAS y ESPACIO", c.ANCHO / 2, 680, 28)
 
     def historia(self, n_escena, n_linea, letras, dos):
         self.reloj += 1 / c.FPS
@@ -926,10 +926,15 @@ class Dibujo:
             pygame.draw.rect(self.lienzo, c.BLANCO, caja, 3, border_radius=8)
         self.texto("BAYÓVAR", c.ANCHO / 2 + 310, y, 22)
 
-    def pausa(self):
+    def pausa(self, volumen):
         self.velo((10, 10, 20), 170)
-        self.texto("PAUSA", c.ANCHO / 2, 300, 96)
-        self.texto("ESC: seguir   |   Q: menú", c.ANCHO / 2, 400, 36)
+        self.texto("PAUSA", c.ANCHO / 2, 260, 96)
+        self.texto("ESC o clic: seguir   |   Q: menú", c.ANCHO / 2, 360, 36)
+        self.texto("MÚSICA", c.ANCHO / 2, 450, 36)
+        for i in range(5):                      # 5 rayitas, una por cada 20 %
+            rayita = pygame.Rect(c.ANCHO / 2 - 150 + i * 62, 480, 52, 30)
+            pygame.draw.rect(self.lienzo, c.VERDE if volumen > i * 0.2 + 0.01 else (70, 65, 80), rayita, border_radius=8)
+        self.texto("FLECHAS: bajar o subir", c.ANCHO / 2, 545, 28)
 
     def mostrar(self, dt):
         self.temblor = max(0.0, self.temblor - dt * 30)
