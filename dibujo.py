@@ -625,15 +625,13 @@ class Dibujo:
         self.poner_fondo(self.fondo)
         self.texto("ALAN GARCÍA", c.ANCHO / 2, 95, 96, (255, 220, 40))
         self.texto("ESTÁ VIVO", c.ANCHO / 2, 195, 96, (255, 220, 40))
-        for i, nombre in enumerate(("1 JUGADOR", "2 JUGADORES")):
-            x, marcado = c.ANCHO / 2 + (-210, 210)[i], dos == bool(i)
-            caja = pygame.Rect(0, 0, 360, 84)
-            caja.center = (x, 600)
-            pygame.draw.rect(self.lienzo, c.AZUL if marcado else c.NEGRO, caja, border_radius=20)
-            pygame.draw.rect(self.lienzo, c.BLANCO, caja, 4 if marcado else 2, border_radius=20)
-            self.texto(nombre, x, 601, 36, c.BLANCO, borde=False)
+        caja = pygame.Rect(0, 0, 360, 84)
+        caja.center = (c.ANCHO / 2, 600)
+        pygame.draw.rect(self.lienzo, c.AZUL, caja, border_radius=20)
+        pygame.draw.rect(self.lienzo, c.BLANCO, caja, 4, border_radius=20)
+        self.texto("JUGAR", c.ANCHO / 2, 601, 36, c.BLANCO, borde=False)
         if int(self.reloj * 2) % 2:
-            self.texto("FLECHAS: elegir   |   ESPACIO: empezar", c.ANCHO / 2, 680, 28)
+            self.texto("ESPACIO: empezar", c.ANCHO / 2, 680, 28)
         if record:
             self.texto(f"Récord: {record:.1f} s", c.ANCHO - 130, 30, 22)
 

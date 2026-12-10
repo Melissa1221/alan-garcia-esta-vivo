@@ -66,7 +66,7 @@ class Juego:
         self.sonidos = Sonidos()
         self.proximo_paso = 0.0
         self.escena = "titulo"          # titulo, elegir, historia, partida, pausa
-        self.dos_jugadores = True
+        self.dos_jugadores = False
         self.partida = self.historia = None
         self.vistos = set()             # potenciadores ya explicados, persiste entre partidas
         self.t_final = 0.0              # segundos desde que termino la partida
@@ -88,8 +88,6 @@ class Juego:
         if self.escena == "titulo":
             if k == pygame.K_ESCAPE:
                 self.abierto = False
-            elif k in (pygame.K_LEFT, pygame.K_RIGHT):
-                self.dos_jugadores = k == pygame.K_RIGHT
             elif k in (pygame.K_SPACE, pygame.K_RETURN):
                 self.escena = "elegir"
         elif self.escena == "elegir":
