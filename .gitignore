@@ -1,7 +1,7 @@
 .venv/
 __pycache__/
 .pytest_cache/
-capturas/
+/capturas/
 record.txt
 record*.txt
 arte/ia/

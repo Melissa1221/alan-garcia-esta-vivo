@@ -4,8 +4,14 @@ Juego en PyGame para 1 o 2 jugadores sobre el proverbio chino 三人成虎, *"tr
 si tres personas repiten un rumor, termina pareciendo verdad.
 CC431 Computación Gráfica, GameJam 2026-2.
 
-Corres por la Gran Muralla China mientras la gente grita que hay un tigre detrás de ti.
-Cada grito lo hace crecer. Al llegar a la torre tienes que atreverte a mirarlo tres veces.
+En la tele, un escritor y un vidente aseguran que Alan García está vivo. Eres periodista y corres por
+las vías del Tren Eléctrico hasta Bayóvar para verificarlo, mientras la gente grita que lo vio y el
+chisme te persigue, más grande con cada voz. En Bayóvar te toca lo más difícil: voltear y mirarlo.
+
+| | |
+|---|---|
+| ![Noticiero](docs/capturas/1-noticiero.jpg) | ![Fotos virales](docs/capturas/2-fotos.jpg) |
+| ![Carrera por la vía](docs/capturas/3-carrera.jpg) | ![Bayóvar](docs/capturas/4-bayovar.jpg) |
 
 ## Cómo jugar
 
@@ -17,15 +23,16 @@ python -m venv .venv
 
 | | Teclas |
 |---|---|
-| Jugador 1 (corredora) | ← → cambiar de carril, ↑ saltar, ESPACIO mirar (solo en la torre) |
-| Jugador 2 (tigre) | A D cambiar de carril, W saltar, S zarpazo de frente, Q / E zarpazo en diagonal |
+| Jugador 1 (periodista) | ← → cambiar de carril, ↑ saltar, ESPACIO mirar (solo en Bayóvar) |
+| Jugador 2 (el chisme) | A D cambiar de carril, W saltar, S zarpazo de frente, Q / E zarpazo en diagonal |
 | General | ENTER saltar la historia, ESC pausa, P pantalla completa |
 
-En modo 1 jugador el tigre lo maneja la computadora.
+En modo 1 jugador el chisme lo maneja la computadora.
 
-- **Azul** ayuda a la corredora y **naranja** es del tigre. El carril donde va a caer el zarpazo se pinta de naranja.
-- Potenciadores: corazón (+1 vida), escudo, "¡es mentira!" (el tigre se encoge) y megáfono (si lo agarra el tigre, su zarpazo cae en los tres carriles).
-- En la torre, cada ESPACIO es una mirada. Si miras mientras el tigre ruge, te asustas y pierdes una.
+- **Azul** ayuda al periodista y **naranja** es del chisme. El carril donde va a caer el zarpazo se pinta de naranja.
+- Potenciadores: corazón (+1 vida), escudo, "¡desmentido!" (el chisme se encoge) y megáfono (si lo agarra el chisme, su zarpazo cae en los tres carriles).
+- En Bayóvar, cada ESPACIO es una mirada: hay que mirar una vez por cada voz que conserva el chisme.
+  Si miras mientras ruge, te asustas y pierdes una.
 
 ## Código
 
@@ -52,8 +59,23 @@ desplazan los puntos lejanos en proporción a `z²`.
 
 ## Arte
 
-Las figuras voxel (personajes, tigre, obstáculos, torre y fondos) se generaron con IA a partir de
-referencias de estilo, sobre fondo verde. Después se recortaron con `herramientas/recortar.py`
+Las figuras voxel (personajes, tigre, obstáculos, estación y fondo de Lima) se generaron con IA a
+partir de referencias de estilo, sobre fondo verde. Después se recortaron con `herramientas/recortar.py`
 (máscara por color y componentes conexos con OpenCV). La segunda pisada de la corredora se armó
-espejando solo las piernas con `herramientas/piernas.py`. La pista, las almenas, los potenciadores,
-las partículas y toda la animación se dibujan con código.
+espejando solo las piernas con `herramientas/piernas.py`. Las caras son fotos reales recortadas en
+óvalo con `herramientas/cara.py` y pegadas encima con `pygame.transform.rotozoom`, como un collage.
+La vía, los rieles, la baranda del viaducto, el noticiero, las fotos, los potenciadores, las
+partículas y toda la animación se dibujan con código.
+
+![Final](docs/capturas/5-final.jpg)
+
+### Fotos (Wikimedia Commons)
+
+| Foto | Autor | Licencia |
+|---|---|---|
+| [Alan García, 2011](https://commons.wikimedia.org/wiki/File:20_de_Mayo_de_2011_Condecoraci%C3%B3n_al_presidente_de_la_Rep%C3%BAblica_de_Per%C3%BA,_Alan_Garc%C3%ADa_P%C3%A9rez_1_(84)_(5751855775)_(cropped).jpg) | Asamblea Nacional del Ecuador | CC BY-SA 2.0 |
+| [Jaime Bayly, 2024](https://commons.wikimedia.org/wiki/File:Jaime_Bayly_(2024).jpg) | MegaTV | CC BY 3.0 |
+
+Los recortes `arte/sprites/cara_alan.png` y `arte/sprites/cara_bayly.png` se comparten con la misma
+licencia que su foto original. El juego es una sátira sobre cómo se propaga un rumor: las frases del
+escritor y del vidente son paráfrasis de lo que dijeron en público.
