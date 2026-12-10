@@ -87,7 +87,6 @@ San Juan de Lurigancho con el viaducto de la Línea 1.
 | [Cerros de San Juan de Lurigancho y el viaducto](https://commons.wikimedia.org/wiki/File:V%C3%ADas_del_tren_desde_lejos_-_panoramio.jpg) (fondo) | G Garro | CC BY-SA 3.0 |
 | [Tren de la Línea 1](https://commons.wikimedia.org/wiki/File:Line_1_of_Metro_de_Lima.jpg) | RealJamexBon | CC0 |
 | Tren "Hello Kitty and Friends" (sept. 2026), referencia para el tren voxel | El Popular, foto de difusión | Prensa, uso educativo con crédito |
-| Tren "Happy Jiminday" (oct. 2026), referencia para el tren voxel | Agencia Andina, foto de difusión | Prensa, uso educativo con crédito |
 
 Los recortes `arte/sprites/cara_alan.png` y `arte/sprites/cara_bayly.png` se comparten con la misma
 licencia que su foto original. El juego es una sátira sobre cómo se propaga un rumor: las frases del

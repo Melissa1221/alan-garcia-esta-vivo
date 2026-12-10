@@ -49,7 +49,7 @@ TREN_DESDE = 0.3               # aparecen desde este punto del camino
 CADA_TREN = (8.0, 13.0)       # segundos entre trenes
 VELOCIDAD_TREN = 30            # se suma a la velocidad de la pista
 LARGO_TREN = 16                # en unidades de z
-PINTURAS = ("verde", "verde", "verde", "kitty", "jimin", "tomas")
+PINTURAS = ("verde", "verde", "verde", "kitty", "tomas")
 
 CARGA = 0.75           # lo que tarda el tanque en llegar (el carril se pinta)
 RECARGA = 2.0
@@ -57,6 +57,8 @@ RECARGA_SI_FALLA = 0.4
 
 GRITOS = (0.25, 0.5, 0.75)     # fracciones del camino donde grita cada chismoso
 CASTILLO = 0.62                # ahi aparece Castillo y tira sus lapices
+CASTILLO_LANZA = 0.8           # segundos desde que entra hasta que los lapices caen en la via
+Z_LAPIZ = 55.0                 # donde caen: lo bastante cerca para ver que vienen de el
 RECARGA_POR_VOZ = 0.2          # cada voz acorta la recarga de Alan
 SIN_ZARPAZOS = 8.0             # segundos iniciales sin ataques
 

@@ -45,7 +45,6 @@ AVISOS = {
 TRENES = {
     "verde": ((60, 175, 60), (215, 218, 222)),
     "kitty": ((140, 185, 230), (225, 235, 248)),
-    "jimin": ((45, 185, 210), (220, 238, 245)),
     "tomas": ((40, 90, 200), (30, 30, 35)),
 }
 
@@ -633,7 +632,14 @@ class Dibujo:
         arriba = self.sprite(quien, x, c.ALTO - 40, 330)
         if quien == "castillo":
             self.pegar_cara("castillo", "cara_castillo")
-            frase = "¡Palabra de maestro! ¡Lápiz, lápiz!"
+            frase = "¡Ahí te va mi lápiz!"
+            for i, k in enumerate((1, 0, -1)):  # los lapices salen de su mano uno tras otro, a cada carril
+                vuelo = (t - 0.1 - 0.15 * i) / (c.CASTILLO_LANZA - 0.4)
+                if 0 < vuelo < 1:
+                    lx, ly, le = proyectar(k, c.Z_LAPIZ)
+                    px = x - 60 + (lx - x + 60) * vuelo
+                    py = arriba + 60 + (ly - arriba - 60) * vuelo - 160 * math.sin(math.pi * vuelo)
+                    self.lapiz(px, py, 0.9 - 0.5 * vuelo)
         else:
             frase = ("¡Mi grupo de WhatsApp lo confirma!", "¡Bayóvar, Bayóvar! ¡Va adelante!", "¡Yo lo vi! Bueno, mi primo.")[min(2, p.gritos - 1)]
         globo = pygame.Rect(0, 0, self.fuentes[28].size(frase)[0] + 40, 70)
@@ -642,8 +648,8 @@ class Dibujo:
         pygame.draw.rect(self.lienzo, c.BLANCO, globo, border_radius=24)
         pygame.draw.rect(self.lienzo, c.NEGRO, globo, 4, border_radius=24)
         self.texto(frase, globo.centerx, globo.centery, 28, c.NEGRO, borde=False)
-        if t < 1.4 and quien == "castillo":
-            self.texto("¡LLUEVEN LÁPICES! ¡SALTA!", c.ANCHO / 2, 135, 48, c.NARANJA)
+        if quien == "castillo":
+            self.texto("¡CASTILLO TE TIRA LÁPICES! ¡SALTA!", c.ANCHO / 2, 135, 48, c.NARANJA)
         elif t < 1.4:
             self.texto(f"¡MÁS GENTE LE CREE! {p.voces}/3", c.ANCHO / 2, 135, 48, c.NARANJA)
             if p.gritos == 3:

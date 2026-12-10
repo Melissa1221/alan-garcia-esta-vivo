@@ -90,7 +90,9 @@ class Partida:
         self.premios = list(c.PRIMEROS_PREMIOS)
         self.proximo_premio = self.premios[0][0]
         self.ultimo_premio = None
-        self.castillo = False           # ya aparecio Castillo
+        self.castillo = None            # cuando aparecio Castillo
+        self.lanzo_lapices = False
+        self.primer_tren = True         # el primero siempre es el tren Tomas
         self.hitstop = 0.0
         self.golpes_por_tramo = [0] * 10   # golpes por decimo del camino, para la pantalla final
         self.ia_espera = 0.0
@@ -261,7 +263,9 @@ class Partida:
             for x, tipo in zip(fila, nueva):
                 if x and tipo is None and x.tipo in c.OBSTACULOS:
                     self.cosas.remove(x)
-        self.cosas.append(Cosa("tren", carril, self.azar.choice(c.PINTURAS)))
+        pintura = "tomas" if self.primer_tren else self.azar.choice(c.PINTURAS)
+        self.primer_tren = False
+        self.cosas.append(Cosa("tren", carril, pintura))
         self.eventos.append("tren")
 
     def _poner_premio(self, libres):
@@ -287,12 +291,20 @@ class Partida:
 
     def _lapices(self):
         """Castillo aparece una sola vez y tira un lapiz por carril: hay que saltar."""
-        if self.castillo or self.progreso() < c.CASTILLO:
+        if self.castillo is None:
+            if self.progreso() >= c.CASTILLO:
+                self.castillo = self.t
+                self.eventos.append("castillo")
             return
-        self.castillo = True
+        if self.lanzo_lapices or self.t < self.castillo + c.CASTILLO_LANZA:
+            return
+        self.lanzo_lapices = True
         fila = self._con_salida(("lapiz",) * len(CARRILES), self.carriles_con_tren())
-        self.cosas += [Cosa(tipo, k) for k, tipo in zip(CARRILES, fila) if tipo]
-        self.eventos.append("castillo")
+        for k, tipo in zip(CARRILES, fila):
+            if tipo:
+                lapiz = Cosa(tipo, k)
+                lapiz.z = c.Z_LAPIZ
+                self.cosas.append(lapiz)
 
     def z_tigre(self):
         """Distancia a la que corre Alan: se aleja con cada vida perdida; mareado, te le acercas."""

@@ -303,7 +303,9 @@ def test_castillo_aparece_una_vez_y_tira_un_lapiz_por_carril():
     p.proximo_tren = 999.0          # sin trenes, que le quitarian un carril a los lapices
     p.recorrido = c.META * c.CASTILLO + 1
     pasar(p, 0.05)
+    assert p.castillo is not None and not [x for x in p.cosas if x.tipo == "lapiz"]   # primero entra
+    pasar(p, c.CASTILLO_LANZA + 0.1)
     lapices = [x for x in p.cosas if x.tipo == "lapiz"]
-    assert p.castillo and len(lapices) == 3 and "lapiz" in c.BAJOS
+    assert len(lapices) == 3 and "lapiz" in c.BAJOS
     pasar(p, 0.05)
     assert len([x for x in p.cosas if x.tipo == "lapiz"]) == 3     # no vuelve a tirar
