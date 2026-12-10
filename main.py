@@ -183,7 +183,7 @@ class Juego:
     def reaccionar(self, evento):
         d = self.dibujo
         self.sonidos.tocar(evento)
-        d.temblor = max(d.temblor, TEMBLOR.get(evento, 0))
+        d.temblor = max(d.temblor, min(10, TEMBLOR.get(evento, 0)))     # tope: en un proyector marea
         if evento in ("victoria", "derrota"):
             self.sonidos.parar_musica()
             self.sonidos.parar_cancion()
