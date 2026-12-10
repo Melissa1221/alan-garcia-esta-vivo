@@ -85,7 +85,8 @@ def efectos():
         "tigre_choque": juntar((0, golpe), (0.1, tono(500, 250, 0.2, "seno", 0.35)), (0.3, tono(420, 200, 0.25, "seno", 0.3))),
         "rugido": rugido(0.9, 1.5),
         "voz": juntar((0, rugido(1.2, 1.2)), (0, tono(880, 660, 0.25, "cuadrada", 0.2)), (0.28, tono(880, 660, 0.4, "cuadrada", 0.2))),
-        "no_voltees": juntar((0, tono(330, 320, 0.14, "cuadrada", 0.25)), (0.16, tono(220, 210, 0.25, "cuadrada", 0.25))),
+        "foto_borrosa": juntar((0, tono(1800, 1500, 0.04, "cuadrada", 0.3)), (0.07, tono(1100, 900, 0.06, "cuadrada", 0.3)),
+                               (0.2, tono(330, 300, 0.2, "cuadrada", 0.2))),
         "paso": suavizar(tono(1, 1, 0.05, "ruido", 0.35), 0.3),
         "boton": tono(600, 800, 0.08, "seno", 0.35),
         "corazon": escala((587, 740, 880), 0.09, 0.22, "seno", 0.4),
@@ -96,16 +97,16 @@ def efectos():
         "megafono": escala((196, 196, 294), 0.09, 0.16, "sierra", 0.28),
         "presentar": escala((880, 1175), 0.1, 0.3, "seno", 0.35),
         "inhala": suavizar(tono(1, 1, 0.55, "ruido", 0.5, 0.4), 0.15),
-        "mirada": juntar((0, golpe), (0, tono(90, 55, 0.4, "seno", 0.8))),
+        "mirada": juntar((0, tono(1800, 1500, 0.04, "cuadrada", 0.3)), (0.07, tono(1100, 900, 0.06, "cuadrada", 0.3)),
+                         (0, tono(90, 55, 0.4, "seno", 0.8))),
         "susto": juntar((0, rugido(0.5, 1.6)), (0, tono(900, 300, 0.25, "cuadrada", 0.25))),
-        "miau": juntar((0, tono(620, 980, 0.22, "seno", 0.5, 0.04)), (0.2, tono(980, 560, 0.4, "seno", 0.5))),
         "letra": tono(700, 700, 0.025, "cuadrada", 0.08),
         "tren": suavizar(juntar((0, tono(311, 311, 0.7, "cuadrada", 0.2, 0.05)), (0, tono(392, 392, 0.7, "cuadrada", 0.2, 0.05))), 0.3),
         "torre": escala((523, 659, 784), 0.1, 0.25, "seno", 0.4),
         "derrota": juntar((0, rugido(1.4, 1.4)), (0.2, escala((392, 330, 262, 196), 0.2, 0.35))),
-        # rugido que baja de tono, silencio, maullido y celebracion
-        "victoria": juntar((0, cambiar_tono(rugido(0.9, 1.4), 0.6)), (1.0, tono(620, 980, 0.22, "seno", 0.5, 0.04)), (1.2, tono(980, 560, 0.4, "seno", 0.5)),
-                           (1.8, escala((523, 659, 784, 1047, 784, 1047, 1319), 0.11, 0.3))),
+        # grito que baja de tono, la cara que cae y celebracion
+        "victoria": juntar((0, cambiar_tono(rugido(0.9, 1.4), 0.6)), (0.7, tono(600, 150, 0.4, "seno", 0.5)),
+                           (1.0, escala((523, 659, 784, 1047, 784, 1047, 1319), 0.11, 0.3))),
     }
 
 

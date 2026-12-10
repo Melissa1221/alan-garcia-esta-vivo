@@ -13,7 +13,7 @@ from sonidos import Sonidos
 RECORD = Path(__file__).parent / "record.txt"
 
 LETREROS = {
-    "zarpazo": ("¡TE ALCANZÓ! -1 vida", c.NARANJA),
+    "zarpazo": ("¡TANQUE! -1 vida", c.NARANJA),
     "choque": ("¡CHOQUE! -1 vida", c.ROJO),
     "tigre_choque": ("¡Alan se chocó!", c.AZUL),
     "corazon": ("+1 VIDA", c.ROJO),
@@ -22,7 +22,7 @@ LETREROS = {
     "mentira": ("¡DESMENTIDO! Alan se encoge", c.AZUL),
     "quitado": ("¡Le quitaste el megáfono a Alan!", c.AZUL),
     "megafono": ("¡Alan tiene el megáfono!", c.NARANJA),
-    "susto": ("¡SUSTO! Espera a que deje de rugir", c.NARANJA),
+    "susto": ("¡SALIÓ MOVIDA! Espera que se calle", c.NARANJA),
     "tren": ("¡VIENE EL TREN! Cámbiate de carril", (255, 220, 40)),
 }
 CHISPAS = {"corazon": c.ROJO, "escudo": c.AZUL, "mentira": c.AZUL, "quitado": c.NARANJA,
@@ -115,11 +115,8 @@ class Juego:
 
     def tecla_partida(self, k):
         p = self.partida
-        if p.estado == "victoria" and p.dos_jugadores and k == pygame.K_s:
-            self.sonidos.tocar("miau")
-            self.dibujo.chispas(620, 640, c.NARANJA, 12, 300)
         if p.estado in ("victoria", "derrota"):
-            if k == pygame.K_RETURN and self.t_final > (5.2 if p.estado == "victoria" else 1):
+            if k == pygame.K_RETURN and self.t_final > (5.6 if p.estado == "victoria" else 1):
                 self.empezar()
             elif k == pygame.K_ESCAPE:
                 self.escena = "titulo"

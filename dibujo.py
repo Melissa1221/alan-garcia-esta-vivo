@@ -27,8 +27,8 @@ COLOR_NOMBRE = {"TU": c.AZUL, "alan_grita": c.NARANJA, "bayly": (30, 40, 110), "
 PREMIO = {
     "corazon": (c.ROJO, "+1 VIDA", "CORAZÓN", "Pásale por encima: +1 vida"),
     "escudo": (c.AZUL, "ESCUDO", "ESCUDO", "El próximo golpe no te quita vida"),
-    "mentira": (c.AZUL, "¡FALSO!", "¡DESMENTIDO!", "Una fuente seria lo desmiente: el chisme se encoge"),
-    "megafono": (c.NARANJA, "RUGIDO", "MEGÁFONO DE ALAN", "Si Alan lo agarra, su manotazo cae en los 3 carriles"),
+    "mentira": (c.AZUL, "¡FALSO!", "¡DESMENTIDO!", "Una fuente seria lo desmiente: Alan se encoge y se confunde"),
+    "megafono": (c.NARANJA, "MEGÁFONO", "MEGÁFONO DE ALAN", "Si Alan lo agarra, tira tanques a los 3 carriles"),
 }
 GRITONES = ("tia", "cobrador", "vecino")
 
@@ -43,7 +43,7 @@ TRENES = {
 CARAS = {
     "alan_corre": (0.5, 0.12, 0.3), "alan_corre2": (0.5, 0.12, 0.3), "alan_salta": (0.45, 0.13, 0.3),
     "alan_lanza": (0.43, 0.13, 0.28), "alan_grita": (0.51, 0.12, 0.28), "sombra": (0.51, 0.12, 0.28),
-    "gatito": (0.5, 0.25, 0.42), "bayly": (0.42, 0.15, 0.32), "tia": (0.35, 0.16, 0.3), "cobrador": (0.32, 0.13, 0.3), "vecino": (0.55, 0.14, 0.3),
+    "bayly": (0.42, 0.15, 0.32), "tia": (0.35, 0.16, 0.3), "cobrador": (0.32, 0.13, 0.3), "vecino": (0.55, 0.14, 0.3),
 }
 
 
@@ -368,9 +368,7 @@ class Dibujo:
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 45, y - 10, 90, 20))
         if p.invulnerable > 0 and int(self.reloj * 16) % 2:      # parpadeo de invulnerabilidad
             return y - 230 - sube
-        if p.aviso_no_voltees > 0:
-            nombre, espejo = figuras["frente"], False
-        elif p.ella.salto > 0:
+        if p.ella.salto > 0:
             nombre, espejo = figuras["salta"], False
         else:
             paso = int(self.reloj * 8) % 2
@@ -408,47 +406,55 @@ class Dibujo:
         return self.sprite(nombre, x, pies, 230 * (1 - 0.55 * k), espejo)
 
     def dibujar_tigre(self, p):
-        cerca = 1 - p.vidas / c.VIDAS
-        x = proyectar(p.tigre.x, 0)[0]
-        x = c.ANCHO / 2 + (x - c.ANCHO / 2) * 1.25
-        pies = c.ALTO + 30 - 30 * cerca
-        alto = 170 + 45 * p.voces + 90 * cerca
-        sube = math.sin(math.pi * (1 - p.tigre.salto / c.DURA_SALTO)) * 110 if p.tigre.salto > 0 else 0
+        """Alan corre adelante, en perspectiva; crece con cada voz que lo repite."""
+        x, pies, e = proyectar(p.tigre.x, p.z_tigre())
+        alto = (320 + 60 * p.voces) * e
+        sube = math.sin(math.pi * (1 - p.tigre.salto / c.DURA_SALTO)) * 110 * e if p.tigre.salto > 0 else 0
+        pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 50 * e, pies - 10 * e, 100 * e, 20 * e))
         if p.mareo > 0:
             x += 10 * math.sin(self.reloj * 22)
-            pies += 40 * min(1.0, p.mareo * 2)
-        if p.golpe_visible > 0 or p.carga > 0:          # se inclina hacia el carril objetivo
-            x += (proyectar(p.objetivo, 0)[0] - proyectar(p.tigre.x, 0)[0]) * (0.6 if p.golpe_visible > 0 else 0.2)
-        if p.golpe_visible > 0:
-            nombre, pies, alto = "alan_lanza", pies - 170, alto * 1.15
-        elif p.carga > 0:
+        if p.golpe_visible > 0 or p.carga > 0:
             nombre, alto = "alan_lanza", alto * 1.05
         elif p.tigre.salto > 0:
             nombre = "alan_salta"
         else:
             nombre = ("alan_corre", "alan_corre2")[int(self.reloj * 8) % 2]
         arriba = self.sprite(nombre, x, pies - sube, alto)
-        self.pegar_cara(nombre, "cara_alan", 1 + 0.15 * p.voces, 6 * math.sin(self.reloj * 9))
+        self.pegar_cara(nombre, "cara_alan", 1.2 + 0.15 * p.voces, 6 * math.sin(self.reloj * 9))
         if p.mareo > 0:                                         # estrellitas
             for i in range(4):
                 a = self.reloj * 7 + i * math.pi / 2
-                pygame.draw.circle(self.lienzo, (255, 220, 40), (x + 70 * math.cos(a), arriba + 15 + 18 * math.sin(a)), 11)
+                pygame.draw.circle(self.lienzo, (255, 220, 40), (x + 60 * math.cos(a), arriba + 10 + 15 * math.sin(a)), 9)
         nombre = "J2 ALAN" if p.dos_jugadores else "ALAN"
-        self.etiqueta(nombre + (" + RUGIDO" if p.megafono else ""), x + 120, arriba + 40, c.NARANJA)
+        self.etiqueta(nombre + (" + MEGÁFONO" if p.megafono else ""), x, arriba - 30, c.NARANJA)
         if p.mareo > 2:
-            self.texto("¿?", x + 80, arriba + 10, 48, c.AZUL)
+            self.texto("¿?", x + 70, arriba + 10, 48, c.AZUL)
+
+    def tanques(self, p):
+        """Mientras Alan carga, el tanque rueda de el hacia ti por el carril naranja."""
+        if p.carga <= 0:
+            return
+        total = c.CARGA_RUGIDO if p.rugiendo else c.CARGA
+        avance = 1 - p.carga / total
+        z = p.z_tigre() * (1 - avance)
+        for k in ((-1, 0, 1) if p.rugiendo else (p.objetivo,)):
+            x, y, e = proyectar(k, z)
+            img = self.img.get("tanque", int(150 * e))
+            img = pygame.transform.rotate(img, -avance * 540)
+            self.lienzo.blit(img, img.get_rect(midbottom=(x, y + 10 * e)))
 
     def carril_en_peligro(self, p):
-        """Pinta de naranja el carril donde caera el zarpazo."""
+        """Pinta de naranja el carril por donde viene el tanque."""
         if p.carga <= 0 and p.golpe_visible <= 0:
             return
         capa = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
         for k in ((-1, 0, 1) if p.rugiendo else (p.objetivo,)):
-            puntos = [proyectar(k + a, z)[:2] for a, z in ((-0.5, 6), (0.5, 6), (0.5, -12), (-0.5, -12))]
+            lejos = p.z_tigre()
+            puntos = [proyectar(k + a, z)[:2] for a, z in ((-0.5, lejos), (0.5, lejos), (0.5, -2), (-0.5, -2))]
             pygame.draw.polygon(capa, (*c.NARANJA, 200 if p.golpe_visible > 0 else 110), puntos)
         self.lienzo.blit(capa, (0, 0))
         if p.rugiendo and p.carga > 0:
-            self.texto("¡RUGIDO! ¡SALTA!", c.ANCHO / 2, 340, 64, c.NARANJA)
+            self.texto("¡LLUVIA DE TANQUES! ¡SALTA!", c.ANCHO / 2, 135, 64, c.NARANJA)
 
     def carrera(self, p, dt):
         self.reloj += dt
@@ -461,8 +467,15 @@ class Dibujo:
         self.escenario(p)
         self.carril_en_peligro(p)
         detras = [x for x in p.cosas if x.z <= 0]
-        for cosa in sorted((x for x in p.cosas if x.z > 0), key=lambda x: -x.z):
+        zt = p.z_tigre()
+        adelante = sorted((x for x in p.cosas if x.z > 0), key=lambda x: -x.z)
+        for cosa in (x for x in adelante if x.z > zt):
             self.cosa(cosa)
+        if p.estado != "entrando":
+            self.dibujar_tigre(p)
+        for cosa in (x for x in adelante if x.z <= zt):
+            self.cosa(cosa)
+        self.tanques(p)
         x, y, _ = proyectar(p.ella.x, 0)
         self.pos_ella = (x, y - 110)
         if p.estado == "entrando":
@@ -471,7 +484,6 @@ class Dibujo:
             arriba = self.ella(p, x, y)
         for cosa in detras:
             self.cosa(cosa)
-        self.dibujar_tigre(p)
         if p.estado == "entrando":
             self.texto("¡BAYÓVAR!", c.ANCHO / 2, 160, 96, (255, 220, 40))
             negro = suave((0.45 - p.entrada) / 0.45)          # fundido a negro al cruzar la puerta
@@ -488,8 +500,11 @@ class Dibujo:
             self.texto("¡CORRE!", c.ANCHO / 2, 250, 130, (255, 220, 40))
         if 0.9 < p.progreso() < 0.97 and p.estado == "carrera":
             self.texto("¡YA CASI! ¡BAYÓVAR!", c.ANCHO / 2, 160, 64, (255, 220, 40))
-        if p.aviso_no_voltees > 0 and p.estado == "carrera":
-            self.texto("¡NO VOLTEES! Primero llega a Bayóvar", c.ANCHO / 2, 250, 48, c.ROJO)
+        if p.aviso_foto > 0 and p.estado == "carrera":
+            if p.aviso_foto > 0.8:
+                self.velo((255, 255, 255), int(255 * (p.aviso_foto - 0.8) / 0.1))
+            self.texto("¡Muy lejos! Salió borrosa.", c.ANCHO / 2, 135, 48, (255, 220, 40))
+            self.texto("Alcánzalo en Bayóvar", c.ANCHO / 2, 180, 36)
         if self.reloj < self.mensaje_hasta:          # el letrero baja con easing
             entra = suave((self.reloj - (self.mensaje_hasta - 1.4)) / 0.25)
             self.texto(self.mensaje, c.ANCHO / 2, 150 + 50 * entra, 64, self.color_mensaje)
@@ -528,8 +543,8 @@ class Dibujo:
             estado, color = "preparando...", (200, 190, 200)
             fraccion = 1 - p.recarga / max(p.recarga, p.recarga_total, 0.01)
             pygame.draw.rect(self.lienzo, c.NARANJA, (c.ANCHO - 300, 70, 268 * fraccion, 8), border_radius=4)
-        self.texto("J2" if p.dos_jugadores else "ALAN", c.ANCHO - (280 if p.dos_jugadores else 262), 45, 28, c.NARANJA)
-        self.texto(estado, c.ANCHO - (150 if p.dos_jugadores else 130), 45, 28, color)
+        self.texto("J2" if p.dos_jugadores else "ALAN", c.ANCHO - (280 if p.dos_jugadores else 272), 45, 28, c.NARANJA)
+        self.texto(estado, c.ANCHO - (150 if p.dos_jugadores else 120), 45, 28, color)
 
     def presentar(self, p):
         """Foco y explicacion del potenciador que aparece por primera vez."""
@@ -544,7 +559,7 @@ class Dibujo:
         pygame.draw.circle(self.lienzo, c.BLANCO, (x, cy), 120 + 6 * math.sin(self.reloj * 8), 4)
         color, _, nombre, explica = PREMIO[cosa.tipo]
         if cosa.tipo == "megafono":
-            explica = "Es de Alan: su manotazo caería en los 3 carriles"
+            explica = "Es de Alan: con él tira tanques a los 3 carriles"
         caja = pygame.Rect(0, 0, 900, 140)
         caja.center = (c.ANCHO / 2, 635)
         pygame.draw.rect(self.lienzo, color, caja, border_radius=24)
@@ -569,7 +584,7 @@ class Dibujo:
         entra = suave(t / 0.3) - suave((t - 1.8) / 0.4)
         x = c.ANCHO / 2 + lado * (c.ANCHO / 2 + 150 - 330 * entra)
         arriba = self.sprite(quien, x, c.ALTO - 40, 330)
-        frase = ("¡LO VIERON EN GRAU!", "¡YO LO VI EN EL VAGÓN!", "¡ESTÁ DETRÁS DE TI!")[min(2, p.gritos - 1)]
+        frase = ("¡Mi grupo de WhatsApp lo confirma!", "¡Bayóvar, Bayóvar! ¡Va adelante!", "¡Yo lo vi! Bueno, mi primo.")[min(2, p.gritos - 1)]
         globo = pygame.Rect(0, 0, self.fuentes[28].size(frase)[0] + 40, 70)
         globo.midbottom = (x - lado * 60, arriba + 10)
         globo.clamp_ip(self.lienzo.get_rect())
@@ -577,7 +592,9 @@ class Dibujo:
         pygame.draw.rect(self.lienzo, c.NEGRO, globo, 4, border_radius=24)
         self.texto(frase, globo.centerx, globo.centery, 28, c.NEGRO, borde=False)
         if t < 1.4:
-            self.texto(f"¡EL CHISME CRECE! {p.voces}/3 voces", c.ANCHO / 2, 250, 48, c.NARANJA)
+            self.texto(f"¡MÁS GENTE LE CREE! {p.voces}/3", c.ANCHO / 2, 135, 48, c.NARANJA)
+            if p.gritos == 3:
+                self.texto("...y le pasó el megáfono", c.ANCHO / 2, 180, 36, c.NARANJA)
 
     def chispas(self, x, y, color, n=18, fuerza=420, tam=8, gravedad=900):
         for _ in range(n):
@@ -663,8 +680,8 @@ class Dibujo:
         pygame.draw.rect(self.lienzo, (250, 248, 240), caja, border_radius=22)
         pygame.draw.rect(self.lienzo, c.NEGRO, caja, 5, border_radius=22)
         texto = escena["lineas"][n_linea][1]
-        if quien_habla == "alan_grita" and not dos:
-            texto = "En este modo, la computadora maneja a Alan. ¡Corre y no te dejes alcanzar!"
+        if texto.startswith("Jugador 2") and not dos:
+            texto = "En este modo, a Alan lo maneja la computadora. ¡Alcánzalo!"
         if quien_habla in NOMBRES:
             nombre = NOMBRES[quien_habla]
             ancho = self.fuentes[28].size(nombre)[0] + 34
@@ -686,7 +703,7 @@ class Dibujo:
         self.texto("ÚLTIMO MINUTO: ¿ALAN ESTÁ VIVO?", 250 + (c.ANCHO - 310) / 2, 76, 28, c.NEGRO, borde=False)
 
     def fotos(self, n_linea):
-        """Tres polaroids con la cara de Alan mal pegada; la tercera es el michi."""
+        """Tres polaroids con la cara de Alan mal pegada; todas firmadas por el mismo."""
         self.velo((15, 15, 35), 150)
         for i, (cuerpo, pie) in enumerate(FOTOS):
             if n_linea == 0 and i == 2:
@@ -696,15 +713,16 @@ class Dibujo:
             foto.fill((245, 242, 235))
             pygame.draw.rect(foto, (120, 130, 140), (20, 20, 260, 260))
             self.lienzo, lienzo = foto, self.lienzo         # dibujar el sprite dentro de la foto
-            self.sprite(cuerpo, 150, 275, 240 if cuerpo != "gatito" else 180)
+            self.sprite(cuerpo, 150, 275, 240)
             self.pegar_cara(cuerpo, "cara_alan", 1.1, 8)
-            self.texto(pie, 150, 318, 28, c.NEGRO, borde=False)
+            self.texto(pie, 150, 312, 28, c.NEGRO, borde=False)
+            self.texto("Foto: J. B.", 235, 345, 22, (110, 105, 100), borde=False)
             self.lienzo = lienzo
             foto = pygame.transform.rotozoom(foto, angulo, 1.0)
             self.lienzo.blit(foto, foto.get_rect(center=(x, 300)))
 
-    RETRACTA = ("Lo leí en un grupo de WhatsApp...", "Bueno... era un señor de terno.", "Yo grité porque ellos gritaban...")
-    GRITAN = ("¡LO VIERON!", "¡ESTÁ VIVO!", "¡NO VOLTEES!")
+    RETRACTA = ("Lo leí en un grupo de WhatsApp...", "Yo solo gritaba mi ruta...", "Yo grité porque ellos gritaban...")
+    GRITAN = ("¡LO VIERON!", "¡ESTÁ VIVO!", "¡VA ADELANTE!")
 
     def globo(self, texto, x, y, tachado=False, tam=28):
         ancho = self.fuentes[tam].size(texto)[0] + 34
@@ -741,8 +759,8 @@ class Dibujo:
             alto = 115 if retracto else 145
             self.sprite(quien, x, 410, alto)
             self.globo(self.GRITAN[i], x, 410 - alto - 4 - 44 * (i % 2), tachado=retracto, tam=22)   # alturas alternadas para no taparse
-        # Alan se achica y palidece con cada mirada
-        avance = min(3, 3 - p.miradas_necesarias() + p.miradas)   # 0 = completo, 3 = gatito
+        # Alan se achica con cada foto y la cara se le despega
+        avance = min(3, 3 - p.miradas_necesarias() + p.miradas)   # 0 = completo, 3 = la foto casi se cae
         alto = self.tamano_tigre(avance)
         temblor = 0
         if p.aviso > 0:
@@ -764,6 +782,8 @@ class Dibujo:
         nombre = figuras["frente"] if p.miradas > 0 or p.bloqueo > 0 else figuras["corre"][0]
         arriba = self.sprite(nombre, 540 + sacude, 700, 360)
         self.mover_particulas(dt)
+        if p.estado == "torre" and p.miradas and p.t_torre - p.t_mirada < 0.15:      # flash de la foto
+            self.velo((255, 255, 255), int(255 * (1 - (p.t_torre - p.t_mirada) / 0.15)))
         if p.estado == "torre" and p.miradas and p.t_torre - p.t_mirada < 1.8:
             self.globo("«" + self.RETRACTA[min(2, desmentidos - 1)] + "»", c.ANCHO / 2 + 120, 690, tam=36)
         self.marcador_torre(p, arriba)
@@ -777,8 +797,8 @@ class Dibujo:
             etiqueta = pygame.Rect(70, 553, 80, 44)
             pygame.draw.rect(self.lienzo, c.AZUL, etiqueta, border_radius=14)
             self.texto("TÚ", etiqueta.centerx, etiqueta.centery + 1, 28, c.BLANCO, borde=False)
-            self.globo("¡DEMUÉSTRENLO, PUES, IMBÉCILES!", 930, 300, tam=36)
-            linea = "Me dijeron: no voltees..." if p.duda > 1.6 else "Eso vine a hacer. Voy a verificarlo."
+            self.globo("¡DEMUÉSTRENLO, PUES, IMBÉCILES!", 900, 200, tam=36)
+            linea = "¡Te alcancé, Alan!" if p.duda > 1.6 else "Con gusto. Una foto por chismoso."
             self.parrafo(linea, 80, 615, c.ANCHO - 200, 36, c.NEGRO)
             self.texto("¡LLEGASTE A BAYÓVAR!", c.ANCHO / 2, 70, 64, (255, 220, 40))
 
@@ -786,7 +806,7 @@ class Dibujo:
         if p.estado != "torre":
             return
         n = p.miradas_necesarias()
-        self.texto(f"MÍRALO {n} {'VEZ' if n == 1 else 'VECES'}", c.ANCHO / 2, 36, 36, (255, 220, 40))
+        self.texto(f"TÓMALE {n} {'FOTO' if n == 1 else 'FOTOS'}", c.ANCHO / 2, 36, 36, (255, 220, 40))
         for i in range(n):
             x = c.ANCHO / 2 + (i - (n - 1) / 2) * 90
             lleno = p.miradas > i
@@ -799,7 +819,7 @@ class Dibujo:
         pygame.draw.rect(self.lienzo, (70, 65, 80), (c.ANCHO / 2 - 140, 118, 280, 10), border_radius=5)
         pygame.draw.rect(self.lienzo, c.ROJO if resto < 0.35 else c.BLANCO, (c.ANCHO / 2 - 140, 118, 280 * resto, 10), border_radius=5)
         if p.rugido > 0:
-            self.texto("¡ESPERA!", 540, arriba - 40, 64, c.ROJO)
+            self.texto("¡ESPERA! Saldría movida", 540, arriba - 40, 48, c.ROJO)
         elif p.bloqueo <= 0:
             latido = 1 + 0.08 * math.sin(self.reloj * 10)
             caja = pygame.Rect(0, 0, 230 * latido, 64 * latido)
@@ -808,98 +828,95 @@ class Dibujo:
             pygame.draw.rect(self.lienzo, c.AZUL, caja, border_radius=12)
             self.texto("ESPACIO", 540, arriba - 49, 36, c.BLANCO, borde=False)
             if p.miradas == 0:
-                self.texto("¡AHORA SÍ: VOLTEA!", 540, arriba - 110, 48, (255, 220, 40))
+                self.texto("¡AHORA SÍ: FOTO!", 540, arriba - 110, 48, (255, 220, 40))
         if p.dos_jugadores:
             self.panel(pygame.Rect(c.ANCHO - 330, 150, 314, 80))
-            self.texto("J2 [S] RUGE", c.ANCHO - 173, 175, 28, c.NARANJA)
-            self.texto("si te mira, se asusta", c.ANCHO - 173, 208, 22)
+            self.texto("J2 [S] GRITA", c.ANCHO - 173, 175, 28, c.NARANJA)
+            self.texto("la foto sale movida", c.ANCHO - 173, 208, 22)
 
     def victoria(self, p, t, record):
-        """Alan salta, se vuelve gatito en el aire y cae a sus pies."""
+        """Ultima foto: la cara de Alan se cae y debajo estaba Jaime Bayly."""
         self.reloj += 1 / c.FPS
         self.escenario_torre()
         figuras = self.quien()
-        self.sprite(figuras["frente"], 450, 700, 360)
-        if t < 1.0:                                     # Alan y gatito se alternan mientras se encoge
-            k = suave(min(1.0, max(0.0, (t - 0.3) / 0.7)))
-            x, pies = 930 + (620 - 930) * k, 705 - 220 * math.sin(math.pi * k)
-            alto = 240 + (110 - 240) * k
-            nombre = "alan_lanza" if t < 0.3 or int(t / 0.08) % 2 else "gatito"
-            self.sprite(nombre, x, pies, alto)
-            self.pegar_cara(nombre, "cara_alan", 1.0, 400 * t, 0, 300 * t * t)
-            if 0.3 <= t < 0.32:
-                self.chispas(x, pies - alto / 2, c.NARANJA, 50, 600, 12)
+        self.sprite(figuras["frente"], 380, 700, 360)
+        if t < 0.6:                                     # la foto de Alan se despega y cae
+            self.sprite("alan_grita", 700, 705, 330)
+            self.pegar_cara("alan_grita", "cara_alan", 1.0, 400 * t, 40 * t, 600 * t * t)
         else:
-            rebote = 10 * abs(math.sin(self.reloj * 6)) if t > 1.6 else 0
-            self.sprite("gatito", 620, 705 - rebote, 120)
-            if 1.1 < t < 2.2:
-                self.texto("...miau", 640, 540, 36)
-        if t < 0.3:                                     # fogonazo blanco
+            if t < 0.62:
+                self.chispas(700, 450, (255, 220, 40), 50, 600, 12)
+            self.sprite("bayly", 700, 705, 330)
+            self.pegar_cara("bayly", "cara_bayly")
+            caida = min(1.0, (t - 0.6) / 0.4)
+            cara = self.img.get("cara_alan", 70)
+            cara = pygame.transform.rotate(cara, 160 + 40 * caida)
+            self.lienzo.blit(cara, cara.get_rect(center=(760, 600 + 80 * caida)))
+        if t < 0.3:                                     # fogonazo de la ultima foto
             self.velo((255, 255, 255), int(255 * (1 - t / 0.3)))
-        if t > 1.6:
+        if t > 0.9:
             self.confeti(4)
-            entra = suave((t - 1.6) / 0.3)
-            self.texto("¡ERA UN MICHI CON FOTO!", c.ANCHO / 2, 40 + 50 * entra, 80, (255, 220, 40))
+            entra = suave((t - 0.9) / 0.3)
+            self.texto("¡ERA JAIME BAYLY!", c.ANCHO / 2, 40 + 50 * entra, 80, (255, 220, 40))
+        if 1.2 < t < 2.6:
+            self.globo("Tranquilo, compadre. La plata llega sola.", 700, 360, tam=28)
         self.mover_particulas(1 / c.FPS)
-        frases = ("Yo solo repetí...", "Yo le creí a él...", "¡Ay, mi michi! Ahí estabas.")
+        frases = ("¿Y ahora qué reenvío?", "¡Bayóvar, Bayóvar! ¡Sube, hay sitio!", "¡Dicen que Bayly es Alan!")
         for i, quien in enumerate(GRITONES):
-            desde = 2.2 + i * 0.9
+            desde = 2.6 + i * 0.9
             if t < desde:
                 continue
             entra = suave((t - desde) / 0.35)
-            x = 820 + i * 170 + (1 - entra) * 500
+            x = 900 + i * 150 + (1 - entra) * 500
             self.sprite(quien, x, 705, 250)
-            habla = t < 5.2 and (i == 2 or t < desde + 0.9)     # una frase a la vez
-            if habla:
+            if t < 5.6 and (i == 2 or t < desde + 0.9):        # una frase a la vez
                 self.globo(frases[i], x, 705 - 260, tam=28)
-        if t > 5.2:
-            self.panel(pygame.Rect(140, 170, c.ANCHO - 280, 150))
-            self.texto("Que lo digan tres no lo hace verdad.", c.ANCHO / 2, 215, 48)
+        if t > 5.6:
+            self.panel(pygame.Rect(140, 165, c.ANCHO - 280, 180))
+            self.texto("DEMOSTRADO, PUES.", c.ANCHO / 2, 205, 64, (255, 220, 40))
+            self.texto("El chisme solo se cambió de cara.", c.ANCHO / 2, 258, 36)
             if p.dos_jugadores:
-                self.texto("GANA J1: miró con sus propios ojos", c.ANCHO / 2, 280, 36, c.AZUL)
+                self.texto("GANA J1: lo demostró con fotos", c.ANCHO / 2, 308, 36, c.AZUL)
             else:
-                self.texto(f"{p.t:.1f} s   |   récord {record:.1f} s", c.ANCHO / 2, 280, 36)
-            self.resultado(p, 365)
-            self.texto("ENTER: otra vez", c.ANCHO / 2, 415, 28)
-        elif p.dos_jugadores and t > 4.0:
-            self.globo("J2: Miau. Ustedes me hicieron grande.", 620, 560, tam=28)
+                self.texto(f"{p.t:.1f} s   |   récord {record:.1f} s", c.ANCHO / 2, 308, 36)
+            self.resultado(p, 385)
+            self.texto("ENTER: otra vez", c.ANCHO / 2, 435, 28)
+        elif p.dos_jugadores and 2.6 < t < 4.4:
+            self.globo("J2: Mañana sale mi columna.", 700, 300, tam=28)
 
     def derrota(self, p, t):
         self.reloj += 1 / c.FPS
-        if p.como_perdio == "vidas":
+        if p.como_perdio == "vidas":                    # se escapo: Alan se pierde en el horizonte
             self.poner_fondo(self.fondo)
-            self.velo((80, 0, 10), 120)
             if t < 1.6:
-                self.sprite("alan_grita", 760, 720, 320 + 300 * suave(t / 0.5))
-                self.pegar_cara("alan_grita", "cara_alan")
-                self.texto("¡TE ALCANZÓ EL CHISME!", c.ANCHO / 2, 90, 80, c.ROJO)
+                k = suave(t / 1.6)
+                nombre = ("alan_corre", "alan_corre2")[int(self.reloj * 8) % 2]
+                self.sprite(nombre, 640, 700 - 280 * k, 330 * (1 - 0.8 * k))
+                self.pegar_cara(nombre, "cara_alan", 1.2)
+                self.texto("¡SE TE ESCAPÓ!", c.ANCHO / 2, 90, 80, c.ROJO)
             else:
-                if t < 1.9:
-                    self.velo((0, 0, 0), 255)
-                    self.texto("Miau.", c.ANCHO / 2, c.ALTO / 2, 64)
-                    return
-                self.sprite("gatito", 760, 700, 150)
-                self.pegar_cara("gatito", "cara_alan", 1.0, -20)
-                self.sprite(self.quien()["frente"], 420, 690, 340)
-                self.texto("...¿era un gatito?", c.ANCHO / 2, 90, 64, (255, 220, 40))
-                self.texto("Si nadie voltea, el rumor sigue corriendo.", c.ANCHO / 2, 170, 36)
-                self.texto(f"Te faltaba {round((1 - p.progreso()) * 100)}% para Bayóvar", c.ANCHO / 2, 225, 36, c.BLANCO)
-        else:                                           # derrota por sustos o tiempo
+                self.tele()
+                self.sprite("bayly", 640, 555, 350)
+                self.pegar_cara("bayly", "cara_bayly")
+                self.globo("Ahora dicen que está en Suiza.", 640, 190, tam=36)
+                self.texto(f"Te faltaba {round((1 - p.progreso()) * 100)}% para Bayóvar", c.ANCHO / 2, 578, 36)
+        else:                                           # derrota por foto movida o por tiempo
             self.escenario_torre()
-            self.sprite("sombra", 900, 720, 520 + 200 * suave(t / 1.0), alfa=210)
+            self.sprite("sombra", 930, 720, 380 + 120 * suave(t / 1.0), alfa=210)
             self.pegar_cara("sombra", "cara_alan")
-            arriba = self.sprite(self.quien()["frente"], 420, 700, 340)
-            if t > 0.8:
-                self.globo("¡ALAN ESTÁ VIVO! ¡YO LO SENTÍ!", 420, arriba - 10, tam=28)
-            self.texto("No te atreviste a voltear", c.ANCHO / 2, 70, 64, c.ROJO)
+            self.sprite(self.quien()["frente"], 420, 700, 340)
+            if p.como_perdio == "sustos":
+                self.texto("Tu foto movida: 38 000 compartidos", c.ANCHO / 2, 70, 48, c.ROJO)
+            else:
+                self.texto("Cerró la estación. El chisme sigue abierto.", c.ANCHO / 2, 70, 48, c.ROJO)
             if t > 1.4:
                 self.texto("Ahora tú eres la cuarta voz.", c.ANCHO / 2, 140, 48, (255, 220, 40))
         if p.dos_jugadores and t > 1.9:
-            self.texto("GANA J2: el rumor", c.ANCHO / 2, 290, 36, c.NARANJA)
+            self.texto("GANA J2: Alan", c.ANCHO / 2, 290 if p.como_perdio != "vidas" else 618, 36, c.NARANJA)
         if t > 1.9:
-            self.resultado(p, 640)
+            self.resultado(p, 640 if p.como_perdio != "vidas" else 655)
         if t > 1:
-            self.texto("ENTER: otra vez", c.ANCHO / 2, 695, 28)
+            self.texto("ENTER: otra vez", c.ANCHO / 2, 703, 28)
 
     def resultado(self, p, y):
         """El camino en 10 cuadros: rojo = hubo golpe, verde = recorrido limpio."""
