@@ -3,10 +3,13 @@
 import math
 import random
 from array import array
+from pathlib import Path
 
 import pygame
 
 HZ = 22050
+# Cancion de la carrera. No va en el repo (tiene derechos): si falta, suena la musica sintetizada
+CANCION = Path(__file__).parent / "musica" / "imbeciles.mp3"
 
 
 def onda(fase, forma):
@@ -153,6 +156,32 @@ class Sonidos:
         self.variantes = {n: [a_sonido(cambiar_tono(crudos[n], f)) for f in (0.9, 1.0, 1.12)]
                           for n in ("carril", "salto", "paso", "tigre_carril", "letra")}
         self.capas = musica()
+        self.cancion_estado = "parada"         # parada, sonando o en pausa
+
+    def hay_cancion(self):
+        return self.activo and CANCION.exists()
+
+    def cancion(self, sonar):
+        """Toca, pausa o retoma la cancion de la carrera."""
+        if not self.hay_cancion():
+            return
+        if sonar and self.cancion_estado == "parada":
+            pygame.mixer.music.load(str(CANCION))
+            pygame.mixer.music.set_volume(0.6)
+            pygame.mixer.music.play(-1)
+        elif sonar and self.cancion_estado == "en pausa":
+            pygame.mixer.music.unpause()
+        elif not sonar and self.cancion_estado == "sonando":
+            pygame.mixer.music.pause()
+        if sonar:
+            self.cancion_estado = "sonando"
+        elif self.cancion_estado == "sonando":
+            self.cancion_estado = "en pausa"
+
+    def parar_cancion(self):
+        if self.hay_cancion():
+            pygame.mixer.music.stop()
+            self.cancion_estado = "parada"
 
     def tocar(self, nombre, volumen=1.0):
         if self.activo and nombre in self.efectos:

@@ -80,6 +80,7 @@ class Juego:
         self.t_final = self.proximo_paso = 0.0
         self.escena = "partida"
         self.sonidos.empezar_musica()
+        self.sonidos.parar_cancion()
 
     def tecla(self, k):
         if self.escena not in ("partida", "historia"):
@@ -153,13 +154,16 @@ class Juego:
                 self.sonidos.tocar("letra")
         if self.escena != "partida":
             self.sonidos.nivel_musica(0)
+            self.sonidos.cancion(False)
             return
         p = self.partida
         p.actualizar(dt)
         if p.estado in ("intro", "carrera"):
             capas = 2 if p.progreso() < 0.5 else 3     # los tambores entran a la mitad
-            self.sonidos.nivel_musica(capas)
+            self.sonidos.cancion(True)
+            self.sonidos.nivel_musica(0 if self.sonidos.hay_cancion() else capas)
         elif p.estado in ("duda", "torre"):
+            self.sonidos.parar_cancion()
             self.sonidos.nivel_musica(1 + (p.miradas == 0), 0.3)
         if p.estado == "carrera" and p.ella.salto <= 0 and p.t >= self.proximo_paso:
             self.sonidos.tocar("paso", 0.5)
@@ -176,6 +180,7 @@ class Juego:
         d.temblor = max(d.temblor, TEMBLOR.get(evento, 0))
         if evento in ("victoria", "derrota"):
             self.sonidos.parar_musica()
+            self.sonidos.parar_cancion()
         if evento in CHISPAS:
             d.chispas(*d.pos_ella, CHISPAS[evento], 26 if evento in ("choque", "zarpazo") else 20)
         if evento == "voz":
