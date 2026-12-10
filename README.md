@@ -75,6 +75,9 @@ partículas y toda la animación se dibujan con código.
 |---|---|---|
 | [Alan García, 2011](https://commons.wikimedia.org/wiki/File:20_de_Mayo_de_2011_Condecoraci%C3%B3n_al_presidente_de_la_Rep%C3%BAblica_de_Per%C3%BA,_Alan_Garc%C3%ADa_P%C3%A9rez_1_(84)_(5751855775)_(cropped).jpg) | Asamblea Nacional del Ecuador | CC BY-SA 2.0 |
 | [Jaime Bayly, 2024](https://commons.wikimedia.org/wiki/File:Jaime_Bayly_(2024).jpg) | MegaTV | CC BY 3.0 |
+| [Tren de la Línea 1](https://commons.wikimedia.org/wiki/File:Line_1_of_Metro_de_Lima.jpg) | RealJamexBon | CC0 |
+| Tren "Hello Kitty and Friends" (sept. 2026) | El Popular, foto de difusión | Prensa, uso educativo con crédito |
+| Tren "Happy Jiminday" (oct. 2026) | Agencia Andina, foto de difusión | Prensa, uso educativo con crédito |
 
 Los recortes `arte/sprites/cara_alan.png` y `arte/sprites/cara_bayly.png` se comparten con la misma
 licencia que su foto original. El juego es una sátira sobre cómo se propaga un rumor: las frases del

@@ -35,8 +35,8 @@ GRITONES = ("gorra", "audifonos", "abuelo")
 # Pintura de cada tren: cuerpo, sombra, techo
 TRENES = {
     "verde": ((40, 160, 95), (25, 105, 62), (205, 210, 214)),
-    "kitty": ((250, 165, 205), (205, 115, 160), (255, 235, 245)),
-    "jimin": ((150, 100, 215), (105, 65, 165), (225, 210, 245)),
+    "kitty": ((165, 205, 240), (130, 180, 225), (235, 240, 250)),
+    "jimin": ((60, 180, 225), (40, 130, 180), (225, 240, 250)),
 }
 
 # Donde va la cara pegada en cada sprite: centro (x, y) y alto, como fraccion del sprite
@@ -95,6 +95,14 @@ class Imagenes:
             ancho = max(1, round(img.get_width() * alto / img.get_height()))
             img = pygame.transform.smoothscale(img, (ancho, alto))
             self.cache[clave] = pygame.transform.flip(img, True, False) if espejo else img
+        return self.cache[clave]
+
+    def ajustar(self, nombre, ancho, alto):
+        """La imagen estirada a un rectangulo exacto (cuantizado igual que get)."""
+        ancho, alto = max(4, int(ancho) // 4 * 4), max(4, int(alto) // 4 * 4)
+        clave = (nombre, ancho, alto)
+        if clave not in self.cache:
+            self.cache[clave] = pygame.transform.smoothscale(self.originales[nombre], (ancho, alto))
         return self.cache[clave]
 
     def cubrir(self, nombre):
@@ -304,6 +312,11 @@ class Dibujo:
         e = proyectar(tren.carril, z0)[2]
         frente = pygame.Rect(x0, y0 - alto * e, x1 - x0, alto * e)
         pygame.draw.rect(self.lienzo, cuerpo, frente, border_radius=int(30 * e))
+        foto = "foto_tren_" + tren.pintura
+        if foto in self.img.originales:                         # foto real pegada en el frente
+            self.lienzo.blit(self.img.ajustar(foto, frente.width, frente.height), frente.topleft)
+            pygame.draw.rect(self.lienzo, c.BLANCO, frente, max(2, int(8 * e)))
+            return
         pygame.draw.rect(self.lienzo, (40, 50, 70), frente.inflate(-50 * e, -170 * e).move(0, -55 * e), border_radius=int(14 * e))
         pygame.draw.rect(self.lienzo, c.BLANCO, (frente.x, frente.bottom - 95 * e, frente.width, 16 * e))
         for lado in (-1, 1):                                    # faros
