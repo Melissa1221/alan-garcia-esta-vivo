@@ -54,20 +54,20 @@ def test_no_se_puede_saltar_apenas_se_cae():
 def test_cada_golpe_quita_una_vida_hasta_perder():
     p = en_carrera()
     for vida in range(c.VIDAS):
-        poner(p, "caseta")
+        poner(p, "poste")
         pasar(p, c.INVULNERABLE + 0.3)
         assert p.vidas == c.VIDAS - vida - 1
     assert p.estado == "derrota" and p.como_perdio == "vidas"
 
 
-def test_saltar_esquiva_lo_bajo_pero_no_la_caseta():
+def test_saltar_esquiva_lo_bajo_pero_no_el_poste():
     p = en_carrera()
-    poner(p, "sacos", segundos=0.3)
+    poner(p, "carretilla", segundos=0.3)
     p.saltar()
     pasar(p, 0.5)
     assert p.vidas == c.VIDAS
     p = en_carrera()
-    poner(p, "caseta", segundos=0.3)
+    poner(p, "poste", segundos=0.3)
     p.saltar()
     pasar(p, 0.5)
     assert p.vidas == c.VIDAS - 1
@@ -76,7 +76,7 @@ def test_saltar_esquiva_lo_bajo_pero_no_la_caseta():
 def test_el_tigre_tambien_choca_y_se_marea():
     p = en_carrera()
     p.tigre.carril, p.ella.carril = 0, 1
-    poner(p, "caseta", 0)
+    poner(p, "poste", 0)
     pasar(p, 1.0)
     assert p.mareo > 0 and not p.puede_atacar()
     assert "tigre_choque" in p.eventos
@@ -207,7 +207,7 @@ def test_corazon_escudo_y_mentira():
     assert p.vidas == 4
     poner(p, "escudo")
     pasar(p, 0.5)
-    poner(p, "caseta")
+    poner(p, "poste")
     pasar(p, 0.5)
     assert p.vidas == 4 and not p.escudo and "escudo_roto" in p.eventos
     p = en_carrera(voces=2)

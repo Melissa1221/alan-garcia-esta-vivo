@@ -28,19 +28,19 @@ VIDAS = 4
 INVULNERABLE, FRENO = 1.0, 0.35
 MAREO = 1.2            # el tigre mareado no puede lanzarse
 
-# Los tres primeros se saltan, la caseta no
-OBSTACULOS = ("jarron", "sacos", "barricada", "caseta")
-BAJOS = ("jarron", "sacos", "barricada")
+# Los tres primeros se saltan, el poste no
+OBSTACULOS = ("cono", "carretilla", "barrera", "poste")
+BAJOS = ("cono", "carretilla", "barrera")
 
 # Filas (izquierda, centro, derecha) por nivel; se sube de nivel cada tercio del
 # camino. Toda fila deja una salida.
 N = None
 FILAS = (
-    (("jarron", N, N), (N, "jarron", N), (N, N, "jarron"), ("sacos", N, "jarron"), (N, "sacos", "jarron")),
-    (("caseta", "jarron", N), (N, N, "sacos"), ("jarron", N, "caseta"), ("barricada", "barricada", "barricada"),
-     (N, "caseta", N), ("sacos", "caseta", N)),
-    (("caseta", "barricada", "caseta"), ("barricada", "barricada", "barricada"), ("caseta", N, "caseta"),
-     (N, "caseta", "jarron"), ("caseta", "sacos", N), ("barricada", "caseta", "barricada")),
+    (("cono", N, N), (N, "cono", N), (N, N, "cono"), ("carretilla", N, "cono"), (N, "carretilla", "cono")),
+    (("poste", "cono", N), (N, N, "carretilla"), ("cono", N, "poste"), ("barrera", "barrera", "barrera"),
+     (N, "poste", N), ("carretilla", "poste", N)),
+    (("poste", "barrera", "poste"), ("barrera", "barrera", "barrera"), ("poste", N, "poste"),
+     (N, "poste", "cono"), ("poste", "carretilla", N), ("barrera", "poste", "barrera")),
 )
 CADA_FILA, CADA_FILA_MIN = 1.9, 1.15        # segundos entre filas; baja con la partida
 
