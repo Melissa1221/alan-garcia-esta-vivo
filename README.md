@@ -4,7 +4,7 @@ Juego en PyGame de un jugador sobre cómo crece un chisme: si varios lo repiten,
 CC431 Computación Gráfica, GameJam 2026-2.
 
 En la tele, un escritor y un vidente aseguran que Alan García está vivo, y en redes circulan "pruebas".
-Estudias visión por computadora y tu detector de caras encuentra a Alan en tres fotos virales. Lo persigues a Alan por las vías del Tren Eléctrico hasta Bayóvar. Él corre adelante,
+Estudias visión por computadora y tu detector de caras encuentra a Alan en tres fotos virales. Persigues a Alan por las vías del Tren Eléctrico hasta Bayóvar. Él corre adelante,
 te tira tanques de agua y crece cada vez que alguien grita que lo vio. En Bayóvar te reta:
 *"Demuéstrenlo, pues, imbéciles"*. Tienes que tomarle una foto por cada chismoso para ver quién es en realidad.
 
