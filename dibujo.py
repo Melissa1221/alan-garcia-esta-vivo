@@ -89,11 +89,19 @@ def proyectar(carril, z):
     return x, y, escala
 
 
+def pixelar(img, cuanto):
+    """Achica sin suavizar y vuelve a agrandar: el dibujo plano queda en bloques, como lo demas."""
+    ancho, alto = img.get_size()
+    chica = pygame.transform.scale(img, (ancho // cuanto, alto // cuanto))
+    return pygame.transform.scale(chica, (ancho, alto))
+
+
 class Imagenes:
     """Carga cada PNG una vez y guarda en cache sus versiones escaladas."""
 
     def __init__(self):
         self.originales = {f.stem: pygame.image.load(str(f)).convert_alpha() for f in SPRITES.glob("*.png")}
+        self.originales["tren_tomas"] = pixelar(self.originales["tren_tomas"], 6)   # que combine con los voxeles
         self.cache = {}
 
     def get(self, nombre, alto, espejo=False):
@@ -344,14 +352,19 @@ class Dibujo:
 
         if tren.carril != 0:                                   # el costado que mira al centro
             k = der if tren.carril < 0 else izq
-            pygame.draw.polygon(self.lienzo, lado, [punto(k, z0), punto(k, z1), punto(k, z1, alto * 0.9), punto(k, z0, alto * 0.9)])
+            costado = [punto(k, z0), punto(k, z1), punto(k, z1, alto * 0.9), punto(k, z0, alto * 0.9)]
+            pygame.draw.polygon(self.lienzo, lado, costado)
+            oscuro = tuple(int(v * 0.7) for v in lado)
+            pygame.draw.polygon(self.lienzo, oscuro, [punto(k, z0), punto(k, z1), punto(k, z1, alto * 0.25), punto(k, z0, alto * 0.25)])
+            pygame.draw.polygon(self.lienzo, BORDE, costado, 3)
             z = z0 + 1.5
             while z < z1 - 2:
                 ventana = [punto(k, z, alto * 0.45), punto(k, z + 2.2, alto * 0.45), punto(k, z + 2.2, alto * 0.75), punto(k, z, alto * 0.75)]
                 pygame.draw.polygon(self.lienzo, (40, 50, 70), ventana)
                 z += 3.5
-        pygame.draw.polygon(self.lienzo, techo, [punto(izq, z0, alto * 0.9), punto(der, z0, alto * 0.9),
-                                                 punto(der, z1, alto * 0.9), punto(izq, z1, alto * 0.9)])
+        arriba = [punto(izq, z0, alto * 0.9), punto(der, z0, alto * 0.9), punto(der, z1, alto * 0.9), punto(izq, z1, alto * 0.9)]
+        pygame.draw.polygon(self.lienzo, techo, arriba)
+        pygame.draw.polygon(self.lienzo, BORDE, arriba, 3)
         if tren.z >= -3:
             x, y, e = proyectar(tren.carril, z0)
             self.sprite("tren_" + tren.pintura, x, y + 4 * e, alto * e)
@@ -374,14 +387,18 @@ class Dibujo:
         largo, grueso = 230 * e, 46 * e
         izq, arriba = x - largo / 2, y - grueso - 4 * e
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 110 * e, y - 10 * e, 220 * e, 20 * e))
-        pygame.draw.rect(self.lienzo, (240, 140, 160), (izq, arriba, 26 * e, grueso))                 # borrador
-        pygame.draw.rect(self.lienzo, (170, 170, 175), (izq + 26 * e, arriba, 12 * e, grueso))        # metal
-        pygame.draw.rect(self.lienzo, (250, 200, 40), (izq + 38 * e, arriba, largo - 78 * e, grueso)) # cuerpo
+        piezas = (((240, 140, 160), 0, 26), ((170, 170, 175), 26, 12), ((250, 200, 40), 38, largo / e - 78))  # borrador, metal, cuerpo
+        for color, desde, ancho in piezas:
+            caja = pygame.Rect(izq + desde * e, arriba, ancho * e + 1, grueso)
+            pygame.draw.rect(self.lienzo, color, caja)
+            abajo = caja.copy()
+            abajo.height, abajo.bottom = int(grueso * 0.3), caja.bottom       # cara de abajo, a la sombra
+            pygame.draw.rect(self.lienzo, tuple(int(v * 0.7) for v in color), abajo)
+            pygame.draw.rect(self.lienzo, BORDE, caja, max(1, int(3 * e)))
         punta = izq + largo - 40 * e
         pygame.draw.polygon(self.lienzo, (230, 190, 140), [(punta, arriba), (punta, arriba + grueso), (punta + 40 * e, arriba + grueso / 2)])
         pygame.draw.polygon(self.lienzo, (40, 40, 45), [(punta + 26 * e, arriba + grueso * 0.32), (punta + 26 * e, arriba + grueso * 0.68),
                                                         (punta + 40 * e, arriba + grueso / 2)])
-        pygame.draw.rect(self.lienzo, BORDE, (izq, arriba, largo - 40 * e, grueso), max(1, int(3 * e)))
 
     def premio(self, tipo, x, y, e, etiqueta=True):
         color, corto = PREMIO[tipo]
