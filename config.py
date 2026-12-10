@@ -51,7 +51,7 @@ VELOCIDAD_TREN = 30            # se suma a la velocidad de la pista
 LARGO_TREN = 16                # en unidades de z
 PINTURAS = ("verde", "verde", "verde", "kitty", "jimin")
 
-CARGA = 0.6            # lo que tarda el tanque en llegar (el carril se pinta)
+CARGA = 0.75           # lo que tarda el tanque en llegar (el carril se pinta)
 RECARGA = 2.0
 RECARGA_SI_FALLA = 0.4
 

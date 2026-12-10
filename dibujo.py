@@ -201,6 +201,27 @@ class Dibujo:
         pygame.draw.rect(self.lienzo, color, caja, border_radius=10)
         self.texto(letra, x, y + 1, 28, c.BLANCO, borde=False)
 
+    def flecha(self, direccion, x, y, color=c.AZUL):
+        """Tecla de flecha dibujada: un triangulo blanco dentro de la tecla."""
+        caja = pygame.Rect(0, 0, 58, 58)
+        caja.center = (x, y)
+        pygame.draw.rect(self.lienzo, c.BLANCO, caja.inflate(6, 6), border_radius=12)
+        pygame.draw.rect(self.lienzo, color, caja, border_radius=10)
+        punta = {"izq": [(-14, 0), (10, -14), (10, 14)],
+                 "der": [(14, 0), (-10, -14), (-10, 14)],
+                 "arriba": [(0, -14), (-14, 10), (14, 10)]}[direccion]
+        pygame.draw.polygon(self.lienzo, c.BLANCO, [(x + a, y + b) for a, b in punta])
+
+    def controles(self, x, y):
+        """Panel con las flechas y lo que hace cada una; (x, y) es la esquina de arriba a la derecha."""
+        caja = pygame.Rect(0, 0, 270, 220)
+        caja.topright = (x, y)
+        self.panel(caja)
+        for i, (direccion, que) in enumerate((("izq", "izquierda"), ("der", "derecha"), ("arriba", "saltar"))):
+            fila = caja.y + 40 + i * 70
+            self.flecha(direccion, caja.x + 50, fila)
+            self.texto(que, caja.x + 175, fila, 28)
+
     def etiqueta(self, texto, x, y, color):
         ancho = self.fuentes[28].size(texto)[0] + 26
         caja = pygame.Rect(0, 0, ancho, 38)
@@ -454,9 +475,15 @@ class Dibujo:
         z = p.z_tigre() * (1 - avance)
         for k in ((-1, 0, 1) if p.rugiendo else (p.objetivo,)):
             x, y, e = proyectar(k, z)
-            img = self.img.get("tanque", int(150 * e))
-            img = pygame.transform.rotate(img, -avance * 540)
-            self.lienzo.blit(img, img.get_rect(midbottom=(x, y + 10 * e)))
+            img = self.img.get("tanque", int(180 * e)).copy()
+            img.fill((50, 50, 55), special_flags=pygame.BLEND_RGB_ADD)    # el sprite es casi negro: lo aclaro
+            img = pygame.transform.rotate(img, -avance * 360)
+            rect = img.get_rect(midbottom=(x, y + 10 * e))
+            borde = [(rect.x + a, rect.y + b) for a, b in pygame.mask.from_surface(img).outline(3)]
+            if len(borde) > 2:                  # borde blanco para que el tanque negro se vea sobre la via
+                pygame.draw.lines(self.lienzo, c.BLANCO, True, borde, 5)
+            self.lienzo.blit(img, rect)
+            self.etiqueta("¡TANQUE!", x, rect.top - 22, c.NARANJA)
 
     def carril_en_peligro(self, p):
         """Pinta de naranja el carril por donde viene el tanque."""
@@ -466,7 +493,7 @@ class Dibujo:
         for k in ((-1, 0, 1) if p.rugiendo else (p.objetivo,)):
             lejos = p.z_tigre()
             puntos = [proyectar(k + a, z)[:2] for a, z in ((-0.5, lejos), (0.5, lejos), (0.5, -2), (-0.5, -2))]
-            pygame.draw.polygon(capa, (*c.NARANJA, 200 if p.golpe_visible > 0 else 110), puntos)
+            pygame.draw.polygon(capa, (*c.NARANJA, 200 if p.golpe_visible > 0 else 150), puntos)
         self.lienzo.blit(capa, (0, 0))
         if p.rugiendo and p.carga > 0:
             self.texto("¡LLUVIA DE TANQUES! ¡SALTA!", c.ANCHO / 2, 135, 64, c.NARANJA)
@@ -512,7 +539,9 @@ class Dibujo:
         if p.aviso_premio > 0:
             self.aviso_premio(p)
         if p.estado == "intro":
-            self.texto("¡CORRE!", c.ANCHO / 2, 250, 130, (255, 220, 40))
+            self.texto("¡ALCANZA A ALAN!", c.ANCHO / 2, 250, 96, (255, 220, 40))
+        if p.t < 9 and p.estado == "carrera":
+            self.controles(c.ANCHO - 16, 100)
         if 0.9 < p.progreso() < 0.97 and p.estado == "carrera":
             self.texto("¡YA CASI! ¡BAYÓVAR!", c.ANCHO / 2, 160, 64, (255, 220, 40))
         if p.aviso_foto > 0 and p.estado == "carrera":
@@ -668,8 +697,7 @@ class Dibujo:
             elif nombre == "alan_grita":
                 self.pegar_cara("alan_grita", "cara_alan")
         if escena.get("controles"):
-            for i, t in enumerate(("<", ">", "^")):
-                self.tecla(t, 310 + i * 70, 200, c.AZUL)
+            self.controles(c.ANCHO - 20, 60)
             if dos:
                 for i, t in enumerate("ADWQSE"):
                     self.tecla(t, 760 + i * 66, 200, c.NARANJA)
@@ -678,7 +706,7 @@ class Dibujo:
         pygame.draw.rect(self.lienzo, c.NEGRO, caja, 5, border_radius=22)
         texto = escena["lineas"][n_linea][1]
         if texto.startswith("Jugador 2") and not dos:
-            texto = "En este modo, a Alan lo maneja la computadora. ¡Alcánzalo!"
+            texto = "A Alan lo maneja la computadora. ¡Alcánzalo antes de Bayóvar!"
         if quien_habla in NOMBRES:
             nombre = NOMBRES[quien_habla]
             ancho = self.fuentes[28].size(nombre)[0] + 34

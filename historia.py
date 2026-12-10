@@ -28,8 +28,8 @@ ESCENAS = (
      "lineas": (("vecino", "¡Y tira tanques de agua al que lo sigue!"),)},
     {"fondo": "lima", "sombra": 0, "controles": True,
      "personajes": (("TU", 380, 300), ("alan_grita", 900, 330)),
-     "lineas": (("TU", "Jugador 1: con las flechas me muevo y salto. ¡Que no se escape!"),
-                ("alan_grita", "Jugador 2: A D me muevo, W salto. Tanque: S de frente, Q y E en diagonal."),
+     "lineas": (("", "Usa las flechas de tu teclado para mover a tu personaje y saltar."),
+                ("", "Jugador 2: A D me muevo, W salto. Tanque: S de frente, Q y E en diagonal."),
                 ("alan_grita", "¡Demuéstrenlo, pues, imbéciles!"))},
 )
 
