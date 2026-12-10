@@ -1,12 +1,12 @@
 # Alan García está vivo
 
-Juego en PyGame para 1 o 2 jugadores sobre el proverbio chino 三人成虎, *"tres personas hacen un tigre"*:
-si tres personas repiten un rumor, termina pareciendo verdad.
+Juego en PyGame para 1 o 2 jugadores sobre cómo crece un chisme: si varios lo repiten, termina pareciendo verdad.
 CC431 Computación Gráfica, GameJam 2026-2.
 
-En la tele, un escritor y un vidente aseguran que Alan García está vivo. Eres periodista y corres por
-las vías del Tren Eléctrico hasta Bayóvar para verificarlo, mientras la gente grita que lo vio y el
-chisme te persigue en forma de Alan, más grande con cada voz. En Bayóvar te toca lo más difícil: voltear y mirarlo.
+En la tele, un escritor y un vidente aseguran que Alan García está vivo, y en redes circulan "pruebas".
+Eres periodista y persigues a Alan por las vías del Tren Eléctrico hasta Bayóvar. Él corre adelante,
+te tira tanques de agua y crece cada vez que alguien grita que lo vio. En Bayóvar te reta:
+*"Demuéstrenlo, pues, imbéciles"*. Tienes que tomarle una foto por cada chismoso para ver quién es en realidad.
 
 | | |
 |---|---|
@@ -23,16 +23,17 @@ python -m venv .venv
 
 | | Teclas |
 |---|---|
-| Jugador 1 (periodista) | ← → cambiar de carril, ↑ saltar, ESPACIO mirar (solo en Bayóvar) |
-| Jugador 2 (Alan) | A D cambiar de carril, W saltar, S manotazo de frente, Q / E manotazo en diagonal |
+| Jugador 1 (periodista) | ← → cambiar de carril, ↑ saltar, ESPACIO foto (en la carrera sale borrosa) |
+| Jugador 2 (Alan) | A D cambiar de carril, W saltar, S tanque de frente, Q / E tanque en diagonal |
 | General | ENTER saltar la historia, ESC pausa, P pantalla completa |
 
 En modo 1 jugador a Alan lo maneja la computadora.
 
-- **Azul** ayuda al periodista y **naranja** es de Alan. El carril donde va a caer el zarpazo se pinta de naranja.
-- Potenciadores: corazón (+1 vida), escudo, "¡desmentido!" (Alan se encoge) y megáfono (si lo agarra Alan, su zarpazo cae en los tres carriles).
-- En Bayóvar, cada ESPACIO es una mirada: hay que mirar una vez por cada voz que conserva Alan.
-  Si miras mientras ruge, te asustas y pierdes una.
+- **Azul** ayuda al periodista y **naranja** es de Alan. El carril por donde rueda el tanque se pinta de naranja: cámbiate o salta.
+- Los trenes de la Línea 1 vienen de frente por un carril. Cada vida que pierdes, Alan se aleja.
+- Tres chismosos gritan en el camino y cada grito agranda a Alan; el cobrador además llama un tren y el vecino le pasa el megáfono.
+- Potenciadores: corazón (+1 vida), escudo, "¡desmentido!" (Alan se encoge y se confunde) y megáfono (si lo agarra Alan, tira tanques a los tres carriles).
+- En Bayóvar, cada ESPACIO es una foto: una por cada voz que conserva Alan. Si disparas mientras grita, sale movida.
 
 ## Código
 
