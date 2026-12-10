@@ -216,21 +216,28 @@ def test_corazon_escudo_y_mentira():
     assert p.voces == 1 and not p.puede_atacar()
 
 
-def test_megafono_ruge_en_los_tres_carriles_y_ella_puede_quitarselo():
+def test_alan_a_caballo_se_aleja_y_si_se_lo_quitas_tienes_turbo():
     p = en_carrera()
     p.ella.carril, p.tigre.carril = 1, 0
-    poner(p, "megafono", 0)
+    antes = p.z_tigre()
+    poner(p, "caballo", 0)
     pasar(p, 1.0)
-    assert p.megafono
-    p.recarga = 0
-    p.atacar()
-    pasar(p, c.CARGA_RUGIDO + 0.05)
-    assert p.vidas == c.VIDAS - 1
+    assert p.galope > 0 and p.z_tigre() > antes
     p = en_carrera()
     p.tigre.carril = p.tigre.x = 1
-    poner(p, "megafono", 0)
+    normal = p.velocidad()
+    poner(p, "caballo", 0)
     pasar(p, 1.0)
-    assert not p.megafono and "quitado" in p.eventos
+    assert p.galope == 0 and p.turbo > 0 and p.velocidad() > normal and "quitado" in p.eventos
+
+
+def test_la_lluvia_del_vecino_cae_en_los_tres_carriles():
+    p = en_carrera()
+    p.ella.carril, p.tigre.carril = 1, 0
+    p.lluvia, p.recarga = True, 0
+    p.atacar()
+    pasar(p, c.CARGA_RUGIDO + 0.05)
+    assert p.vidas == c.VIDAS - 1 and not p.lluvia
 
 
 def test_alan_va_adelante_y_los_obstaculos_igual_llegan_a_ella():
@@ -250,7 +257,7 @@ def test_cada_chismoso_hace_algo_distinto():
     pasar(p, 0.5)
     p.recorrido = c.META * 0.75 + 1
     pasar(p, 0.05)
-    assert p.gritos == 3 and p.megafono
+    assert p.gritos == 3 and p.lluvia
 
 
 def test_agarrar_un_potenciador_no_detiene_el_juego():

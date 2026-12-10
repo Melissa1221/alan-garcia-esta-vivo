@@ -37,8 +37,8 @@ A Alan lo maneja la computadora: esquiva, salta y tira tanques.
 - A mitad de camino aparece Castillo y tira un lápiz gigante por carril: hay que saltar.
 - **Azul** te ayuda y **naranja** es de Alan. El carril por donde rueda el tanque se pinta de naranja: cámbiate o salta.
 - Los trenes de la Línea 1 vienen de frente por un carril. Cada vida que pierdes, Alan se aleja.
-- Tres chismosos gritan en el camino y cada grito agranda a Alan; el cobrador además llama un tren y el vecino le pasa el megáfono.
-- Potenciadores: corazón (+1 vida), escudo, "¡desmentido!" (Alan se encoge y se confunde) y megáfono (si lo agarra Alan, tira tanques a los tres carriles).
+- Tres chismosos gritan en el camino y cada grito agranda a Alan; el cobrador además llama un tren y el vecino le pasa una lluvia de tanques a los tres carriles.
+- Potenciadores: corazón (+1 vida), escudo, "¡desmentido!" (Alan se encoge y se confunde) y caballo (si lo agarra Alan se aleja y ataca más rápido; si se lo quitas tú, turbo).
 - En Bayóvar, cada ESPACIO es una foto: una por cada voz que conserva Alan. Si disparas mientras grita, sale movida.
 
 ## Código

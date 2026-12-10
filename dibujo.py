@@ -28,7 +28,7 @@ PREMIO = {
     "corazon": (c.ROJO, "+1 VIDA"),
     "escudo": (c.AZUL, "ESCUDO"),
     "mentira": (c.AZUL, "¡FALSO!"),
-    "megafono": (c.NARANJA, "MEGÁFONO"),
+    "caballo": (c.NARANJA, "CABALLO"),
 }
 GRITONES = ("tia", "cobrador", "vecino")
 
@@ -37,8 +37,8 @@ AVISOS = {
     "corazon": (c.ROJO, "CORAZÓN: +1 vida"),
     "escudo": (c.AZUL, "ESCUDO: el próximo golpe no te quita vida"),
     "mentira": (c.AZUL, "¡DESMENTIDO! Alan se encoge y se confunde"),
-    "quitado": (c.AZUL, "¡Le quitaste el megáfono a Alan!"),
-    "megafono": (c.NARANJA, "Alan agarró el megáfono: tanques en los 3 carriles"),
+    "quitado": (c.AZUL, "¡Le quitaste el caballo a Alan! Turbo"),
+    "caballo": (c.NARANJA, "Alan agarró el caballo: se aleja y ataca más rápido"),
 }
 
 # Color del costado y del techo de cada tren
@@ -396,11 +396,12 @@ class Dibujo:
             grueso = max(2, int(7 * e))
             pygame.draw.line(self.lienzo, c.BLANCO, (x - 13 * e, y - 15 * e), (x + 13 * e, y + 7 * e), grueso)
             pygame.draw.line(self.lienzo, c.BLANCO, (x + 13 * e, y - 15 * e), (x - 13 * e, y + 7 * e), grueso)
-        else:                               # megafono
-            pygame.draw.polygon(self.lienzo, c.NARANJA, [(x - 28 * e, y - 10 * e), (x + 24 * e, y - 30 * e), (x + 24 * e, y + 30 * e), (x - 28 * e, y + 10 * e)])
-            pygame.draw.rect(self.lienzo, c.NEGRO, (x - 36 * e, y - 12 * e, 12 * e, 24 * e))
-            for k in (1, 2):
-                pygame.draw.arc(self.lienzo, c.NARANJA, (x + 14 * e, y - (14 + 12 * k) * e, (20 + 12 * k) * e, (28 + 24 * k) * e), -1.0, 1.0, max(2, int(4 * e)))
+        else:                               # caballo: cabeza de perfil con crin
+            cafe = (140, 85, 45)
+            cabeza = [(-6, -32), (10, -26), (30, 4), (30, 16), (18, 20), (4, 6), (-10, 30), (-26, 30), (-22, -12), (-14, -36)]
+            pygame.draw.polygon(self.lienzo, cafe, [(x + a * e, y + b * e) for a, b in cabeza])
+            pygame.draw.polygon(self.lienzo, (60, 35, 20), [(x + a * e, y + b * e) for a, b in ((-14, -36), (-22, -12), (-26, 30), (-32, 30), (-30, -20))])
+            pygame.draw.circle(self.lienzo, c.NEGRO, (x + 8 * e, y - 14 * e), max(2, 4 * e))
 
     def etiqueta_simple(self, texto, x, y, color, tam=28):
         ancho = self.fuentes[tam].size(texto)[0] + 20
@@ -474,7 +475,7 @@ class Dibujo:
                 a = self.reloj * 7 + i * math.pi / 2
                 pygame.draw.circle(self.lienzo, (255, 220, 40), (x + 60 * math.cos(a), arriba + 10 + 15 * math.sin(a)), 9)
         nombre = "J2 ¿ALAN?" if p.dos_jugadores else "¿ALAN?"
-        self.etiqueta(nombre + (" + MEGÁFONO" if p.megafono else ""), x, arriba - 30, c.NARANJA)
+        self.etiqueta(nombre + (" A CABALLO" if p.galope > 0 else ""), x, arriba - 30, c.NARANJA)
         # Parece Alan, pero nadie lo ha confirmado
         sube = 6 * math.sin(self.reloj * 5)
         if arriba - 85 > 200:
@@ -595,7 +596,9 @@ class Dibujo:
         pygame.draw.circle(self.lienzo, c.BLANCO, (lleno.right - 13, barra.centery), 15, 3)
         # Estado de Alan
         self.panel(pygame.Rect(c.ANCHO - 316, 14, 300, 70))
-        if p.mareo > c.MAREO:
+        if p.galope > 0:
+            estado, color = "¡A CABALLO!", c.NARANJA
+        elif p.mareo > c.MAREO:
             estado, color = "¡CONFUNDIDO!", c.AZUL
         elif p.mareo > 0:
             estado, color = "¡MAREADO!", (255, 220, 40)
@@ -653,7 +656,7 @@ class Dibujo:
         elif t < 1.4:
             self.texto(f"¡MÁS GENTE LE CREE! {p.voces}/3", c.ANCHO / 2, 135, 48, c.NARANJA)
             if p.gritos == 3:
-                self.texto("...y le pasó el megáfono", c.ANCHO / 2, 180, 36, c.NARANJA)
+                self.texto("...y le pasó más tanques", c.ANCHO / 2, 180, 36, c.NARANJA)
 
     def chispas(self, x, y, color, n=18, fuerza=420, tam=8, gravedad=900):
         for _ in range(n):

@@ -20,8 +20,8 @@ LETREROS = {
     "escudo": ("¡ESCUDO!", c.AZUL),
     "escudo_roto": ("¡El escudo te salvó!", c.AZUL),
     "mentira": ("¡DESMENTIDO! Alan se encoge", c.AZUL),
-    "quitado": ("¡Le quitaste el megáfono a Alan!", c.AZUL),
-    "megafono": ("¡Alan tiene el megáfono!", c.NARANJA),
+    "quitado": ("¡Le quitaste el caballo!", c.AZUL),
+    "caballo": ("¡Alan va a caballo!", c.NARANJA),
     "susto": ("¡SALIÓ MOVIDA! Espera que se calle", c.NARANJA),
     "tren": ("¡VIENE EL TREN! Cámbiate de carril", (255, 220, 40)),
 }

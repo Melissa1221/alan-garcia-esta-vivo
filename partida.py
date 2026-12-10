@@ -58,7 +58,7 @@ class Corredor:
 
 
 class Partida:
-    RELOJES = ("invulnerable", "freno", "recarga", "mareo", "golpe_visible", "aviso_foto", "buffer_salto", "aviso_premio")
+    RELOJES = ("invulnerable", "freno", "recarga", "mareo", "golpe_visible", "aviso_foto", "buffer_salto", "aviso_premio", "galope", "turbo")
 
     def __init__(self, dos_jugadores=False, semilla=None):
         self.azar = random.Random(semilla)
@@ -74,7 +74,7 @@ class Partida:
         self.vidas = c.VIDAS
         self.gritos = 0                 # personas que ya gritaron (0 a 3)
         self.voces = 0                  # gritos que el tigre conserva: "¡es mentira!" le quita uno
-        self.escudo = self.megafono = False
+        self.escudo = self.lluvia = False  # lluvia: el proximo tanque cae en los 3 carriles
         self.carga = 0.0                # > 0 mientras el tigre se prepara para lanzarse
         self.rugiendo = False           # este zarpazo cae en los 3 carriles
         self.objetivo = 0               # carril donde caera el zarpazo
@@ -168,13 +168,15 @@ class Partida:
         if not self.puede_atacar():
             return False
         self.objetivo = max(-1, min(1, self.tigre.carril + lado))
-        self.rugiendo, self.megafono = self.megafono, False
+        self.rugiendo, self.lluvia = self.lluvia, False
         self.carga = c.CARGA_RUGIDO if self.rugiendo else c.CARGA
         self.eventos.append("rugido" if self.rugiendo else "carga")
         return True
 
     def velocidad(self):
         v = min(c.VELOCIDAD_MAX, c.VELOCIDAD + c.ACELERA * self.t)
+        if self.turbo > 0:
+            v *= c.TURBO_VELOCIDAD
         return v * 0.45 if self.freno > 0 else v
 
     def actualizar(self, dt):
@@ -278,7 +280,7 @@ class Partida:
         self.proximo_premio = self.premios[0][0] if self.premios else self.t + c.CADA_PREMIO
 
     def _gritar(self):
-        """Cada chismoso hace crecer a Alan; el cobrador ademas llama un tren y el vecino le pasa el megafono."""
+        """Cada chismoso hace crecer a Alan; el cobrador ademas llama un tren y el vecino le pasa la lluvia de tanques."""
         while self.gritos < len(c.GRITOS) and self.progreso() >= c.GRITOS[self.gritos]:
             self.gritos += 1
             self.voces += 1
@@ -287,7 +289,7 @@ class Partida:
             if self.gritos == 2:
                 self.proximo_tren = self.t
             elif self.gritos == 3:
-                self.megafono = True
+                self.lluvia = True
 
     def _lapices(self):
         """Castillo aparece una sola vez y tira un lapiz por carril: hay que saltar."""
@@ -310,6 +312,7 @@ class Partida:
         """Distancia a la que corre Alan: se aleja con cada vida perdida; mareado, te le acercas."""
         lejos = 1 - self.vidas / c.VIDAS
         z = c.Z_ALAN_CERCA + (c.Z_ALAN_LEJOS - c.Z_ALAN_CERCA) * lejos
+        z += 6.0 * min(1.0, self.galope) - 4.0 * min(1.0, self.turbo)    # a caballo se aleja; con turbo te acercas
         return z - 3.0 * min(1.0, self.mareo * 2)
 
     def _avanzar(self, dt):
@@ -361,7 +364,8 @@ class Partida:
             self.voces = max(0, self.voces - 1)
             self.mareo, self.carga = c.MENTIRA, 0.0
         else:
-            tipo = "quitado"                    # agarro el megafono del tigre
+            tipo = "quitado"                    # le quito el caballo a Alan
+            self.turbo = c.TURBO
         self._avisar(tipo)
         self.eventos.append(tipo)
 
@@ -371,10 +375,10 @@ class Partida:
 
     def _toca_tigre(self, cosa):
         if cosa.tipo in c.PARA_TIGRE and self.tigre.alcanza(cosa):
-            self.megafono = True
+            self.galope = c.GALOPE
             self.cosas.remove(cosa)
-            self._avisar("megafono")
-            self.eventos.append("megafono")
+            self._avisar("caballo")
+            self.eventos.append("caballo")
         elif cosa.tipo in c.OBSTACULOS and self.tigre.choca_con(cosa) and self.mareo <= 0:
             self.mareo, self.carga = c.MAREO, 0.0
             self.eventos.append("tigre_choque")
@@ -433,6 +437,8 @@ class Partida:
         en_su_carril = self.rugiendo or self.objetivo == self.ella.carril
         acerto = en_su_carril and not self.ella.en_el_aire() and self._golpear("zarpazo")
         recarga = max(0.6, c.RECARGA - c.RECARGA_POR_VOZ * self.voces)
+        if self.galope > 0:
+            recarga /= 2
         self.recarga = self.recarga_total = recarga + (0 if acerto else c.RECARGA_SI_FALLA)
         self.rugiendo = False
         if not acerto:
@@ -455,7 +461,7 @@ class Partida:
 
 
 def decidir_tigre(p):
-    """IA de Alan: no chocar, luego el megafono, ponerse en tu carril y tirar el tanque."""
+    """IA de Alan: no chocar, luego el caballo, ponerse en tu carril y tirar el tanque."""
     yo, zt = p.tigre.carril, p.z_tigre()
     vienen = [x for x in p.cosas if 0 < x.z - zt < p.velocidad() * 0.75]
     obstaculos = [x for x in vienen if x.tipo in c.OBSTACULOS]
@@ -470,9 +476,9 @@ def decidir_tigre(p):
         return p.mover_tigre(1 if meta > yo else -1)
     if any(x.carril == yo and x.z - zt < p.velocidad() * 0.28 for x in obstaculos):
         return p.saltar_tigre()
-    megafono = [x for x in vienen if x.tipo in c.PARA_TIGRE]
-    meta = megafono[0].carril if megafono else p.ella.carril
-    if p.megafono or (yo == meta and not megafono):
+    caballo = [x for x in vienen if x.tipo in c.PARA_TIGRE]
+    meta = caballo[0].carril if caballo else p.ella.carril
+    if p.lluvia or (yo == meta and not caballo):
         return p.atacar()
     paso = 1 if meta > yo else -1
     if yo != meta and yo + paso not in malos:

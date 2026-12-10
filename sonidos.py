@@ -94,7 +94,7 @@ def efectos():
         "escudo_roto": juntar((0, tono(1400, 500, 0.3, "cuadrada", 0.2)), (0, golpe)),
         "mentira": escala((784, 659, 523, 392), 0.07, 0.2, "seno", 0.35),
         "quitado": escala((523, 784, 1047), 0.07),
-        "megafono": escala((196, 196, 294), 0.09, 0.16, "sierra", 0.28),
+        "caballo": juntar(*[(i * 0.11, tono(420 if i % 2 else 300, 200, 0.06, "seno", 0.6)) for i in range(6)]),   # galope: seis cascos
         "inhala": suavizar(tono(1, 1, 0.55, "ruido", 0.5, 0.4), 0.15),
         "mirada": juntar((0, tono(1800, 1500, 0.04, "cuadrada", 0.3)), (0.07, tono(1100, 900, 0.06, "cuadrada", 0.3)),
                          (0, tono(90, 55, 0.4, "seno", 0.8))),

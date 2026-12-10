@@ -64,13 +64,16 @@ SIN_ZARPAZOS = 8.0             # segundos iniciales sin ataques
 
 # Azul = ayuda a J1. Naranja = ayuda a Alan (J1 puede agarrarlo para quitarselo)
 PARA_ELLA = ("corazon", "escudo", "mentira")
-PARA_TIGRE = ("megafono",)
+PARA_TIGRE = ("caballo",)
 PREMIOS = PARA_ELLA + PARA_TIGRE
-PRIMEROS_PREMIOS = ((7.0, "corazon"), (14.0, "megafono"), (21.0, "escudo"), (28.0, "mentira"))
+PRIMEROS_PREMIOS = ((7.0, "corazon"), (14.0, "caballo"), (21.0, "escudo"), (28.0, "mentira"))
 CADA_PREMIO = 10.0             # despues de presentarlos todos, uno al azar cada tanto
 AVISO_PREMIO = 2.5             # segundos que se ve la frase del potenciador
 MENTIRA = 4.0                  # segundos que Alan queda confundido
-CARGA_RUGIDO = 0.75            # con el megafono, lanza tanques a los 3 carriles
+CARGA_RUGIDO = 0.75            # la lluvia de tanques cae en los 3 carriles
+GALOPE = 5.0                   # Alan a caballo: se aleja y recarga el doble de rapido
+TURBO = 3.0                    # si tu le quitas el caballo: corres mas rapido
+TURBO_VELOCIDAD = 1.25
 HITSTOP = 0.07                 # congelado breve al agarrar algo o recibir un golpe
 BUFFER_SALTO = 0.12            # saltar un instante antes de poder igual cuenta
 
