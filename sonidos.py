@@ -62,7 +62,9 @@ def cambiar_tono(muestras, factor):
 
 
 def a_sonido(muestras):
-    return pygame.mixer.Sound(buffer=array("h", [int(max(-1, min(1, x)) * 32000) for x in muestras]).tobytes())
+    """Normaliza antes de convertir: si la mezcla pasa de 1, se baja entera en vez de recortarla."""
+    pico = max(1.0, max(map(abs, muestras)))
+    return pygame.mixer.Sound(buffer=array("h", [int(x / pico * 32000) for x in muestras]).tobytes())
 
 
 def rugido(dura, fuerza):
@@ -73,18 +75,22 @@ def rugido(dura, fuerza):
 
 def efectos():
     golpe = suavizar(tono(1, 1, 0.22, "ruido", 1.6), 0.25)
+    bocina = suavizar(juntar((0, tono(311, 311, 0.7, "cuadrada", 0.2, 0.05)), (0, tono(392, 392, 0.7, "cuadrada", 0.2, 0.05))), 0.3)
+    traqueteo = tono(1, 1, 0.4, "ruido", 0.9, 0.05)       # ruido cortado 14 veces por segundo
+    orugas = suavizar([x * (0.5 + 0.5 * math.sin(i / HZ * 2 * math.pi * 14)) for i, x in enumerate(traqueteo)], 0.08)
     return {
         "carril": tono(420, 620, 0.07, "seno", 0.28),
         "salto": tono(300, 760, 0.2, "seno", 0.4),
         "tigre_carril": tono(150, 105, 0.09, "sierra", 0.22),
         "tigre_salto": tono(110, 260, 0.22, "sierra", 0.25),
-        "carga": juntar((0, rugido(0.35, 1.1)), (0, tono(90, 160, 0.3, "sierra", 0.3))),
+        "carga": juntar((0, orugas), (0, tono(60, 45, 0.4, "seno", 0.6))),       # el tanque rodando
         "fallo": suavizar(tono(1, 1, 0.16, "ruido", 0.8), 0.5),
-        "zarpazo": juntar((0, rugido(0.6, 1.7)), (0, golpe), (0.02, suavizar(tono(1, 1, 0.12, "ruido", 1.2), 0.8))),
-        "choque": juntar((0, golpe), (0, tono(160, 60, 0.25, "cuadrada", 0.4))),
+        "zarpazo": juntar((0, rugido(0.6, 1.0)), (0, golpe), (0, tono(80, 30, 0.3, "seno", 0.9)),
+                          (0.02, suavizar(tono(1, 1, 0.12, "ruido", 1.2), 0.8))),
+        "choque": juntar((0, golpe), (0, tono(160, 60, 0.25, "seno", 0.5))),
         "tigre_choque": juntar((0, golpe), (0.1, tono(500, 250, 0.2, "seno", 0.35)), (0.3, tono(420, 200, 0.25, "seno", 0.3))),
-        "rugido": rugido(0.9, 1.5),
-        "voz": juntar((0, rugido(1.2, 1.2)), (0, tono(880, 660, 0.25, "cuadrada", 0.2)), (0.28, tono(880, 660, 0.4, "cuadrada", 0.2))),
+        "rugido": rugido(0.9, 0.9),
+        "voz": juntar((0, rugido(1.2, 0.9)), (0, tono(880, 660, 0.25, "seno", 0.15)), (0.28, tono(880, 660, 0.4, "seno", 0.15))),
         "foto_borrosa": juntar((0, tono(1800, 1500, 0.04, "cuadrada", 0.3)), (0.07, tono(1100, 900, 0.06, "cuadrada", 0.3)),
                                (0.2, tono(330, 300, 0.2, "cuadrada", 0.2))),
         "paso": suavizar(tono(1, 1, 0.05, "ruido", 0.35), 0.3),
@@ -94,18 +100,20 @@ def efectos():
         "escudo_roto": juntar((0, tono(1400, 500, 0.3, "cuadrada", 0.2)), (0, golpe)),
         "mentira": escala((784, 659, 523, 392), 0.07, 0.2, "seno", 0.35),
         "quitado": escala((523, 784, 1047), 0.07),
-        "caballo": juntar(*[(i * 0.11, tono(420 if i % 2 else 300, 200, 0.06, "seno", 0.6)) for i in range(6)]),   # galope: seis cascos
+        "caballo": juntar(*[(t, suavizar(tono(1, 1, 0.04, "ruido", 0.7), 0.2)) for t in (0, 0.08, 0.25, 0.33, 0.5, 0.58)]),  # ta-ká
         "inhala": suavizar(tono(1, 1, 0.55, "ruido", 0.5, 0.4), 0.15),
         "mirada": juntar((0, tono(1800, 1500, 0.04, "cuadrada", 0.3)), (0.07, tono(1100, 900, 0.06, "cuadrada", 0.3)),
                          (0, tono(90, 55, 0.4, "seno", 0.8))),
-        "susto": juntar((0, rugido(0.5, 1.6)), (0, tono(900, 300, 0.25, "cuadrada", 0.25))),
-        "letra": tono(700, 700, 0.025, "cuadrada", 0.08),
-        "tren": suavizar(juntar((0, tono(311, 311, 0.7, "cuadrada", 0.2, 0.05)), (0, tono(392, 392, 0.7, "cuadrada", 0.2, 0.05))), 0.3),
+        "susto": juntar((0, rugido(0.5, 1.0)), (0, tono(900, 300, 0.25, "cuadrada", 0.25))),
+        "letra": tono(900, 700, 0.02, "seno", 0.12),
+        "lapices": juntar(*[(i * 0.06, tono(2400, 1200, 0.05, "seno", 0.25)) for i in range(3)], (0.2, golpe)),
+        "tren": bocina,
+        "pito": bocina,
         "torre": escala((523, 659, 784), 0.1, 0.25, "seno", 0.4),
-        "derrota": juntar((0, rugido(1.4, 1.4)), (0.2, escala((392, 330, 262, 196), 0.2, 0.35))),
+        "derrota": juntar((0, rugido(1.4, 0.9)), (0.2, escala((392, 330, 262, 196), 0.2, 0.35, "seno", 0.3))),
         # grito que baja de tono, la cara que cae y celebracion
-        "victoria": juntar((0, cambiar_tono(rugido(0.9, 1.4), 0.6)), (0.7, tono(600, 150, 0.4, "seno", 0.5)),
-                           (1.0, escala((523, 659, 784, 1047, 784, 1047, 1319), 0.11, 0.3))),
+        "victoria": juntar((0, cambiar_tono(rugido(0.9, 0.9), 0.6)), (0.7, tono(600, 150, 0.4, "seno", 0.5)),
+                           (0.9, escala((523, 659, 784, 1047, 784, 1047, 1319), 0.11, 0.3, "seno", 0.3))),
     }
 
 
@@ -154,7 +162,7 @@ class Sonidos:
         self.efectos = {nombre: a_sonido(m) for nombre, m in crudos.items()}
         # Los sonidos frecuentes varian un poco de tono para no cansar
         self.variantes = {n: [a_sonido(cambiar_tono(crudos[n], f)) for f in (0.9, 1.0, 1.12)]
-                          for n in ("carril", "salto", "paso", "tigre_carril", "letra")}
+                          for n in ("carril", "salto", "paso", "tigre_carril", "letra", "voz", "choque", "tigre_choque", "fallo", "carga")}
         self.capas = musica()
         self.cancion_estado = "parada"         # parada, sonando o en pausa
         self.volumen = 1.0                     # volumen de la musica, se cambia en la pausa

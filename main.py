@@ -156,7 +156,7 @@ class Juego:
         if self.escena == "historia":
             if self.historia.grito():
                 self.sonidos.tocar("voz")
-            if self.historia.actualizar(dt) and int(self.historia.letras) % 2:
+            if self.historia.actualizar(dt) and int(self.historia.letras) % 3 == 0:
                 self.sonidos.tocar("letra")
         if self.escena != "partida":
             self.sonidos.nivel_musica(0)

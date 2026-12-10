@@ -27,6 +27,7 @@ class Cosa:
     def __init__(self, tipo, carril, pintura=None):
         self.tipo, self.carril, self.z = tipo, carril, float(c.Z_APARECE)
         self.paso_ella = self.paso_tigre = False
+        self.pito = False               # el tren pita otra vez cuando ya esta cerca
         self.pintura = pintura          # solo los trenes
 
     def caja(self):
@@ -319,6 +320,7 @@ class Partida:
         if self.lanzo_lapices or self.t < self.castillo + c.CASTILLO_LANZA:
             return
         self.lanzo_lapices = True
+        self.eventos.append("lapices")
         fila = self._con_salida(("lapiz",) * len(CARRILES), self.carriles_con_tren())
         for k, tipo in zip(CARRILES, fila):
             if tipo:
@@ -362,6 +364,9 @@ class Partida:
     def _avanzar_tren(self, tren, dt):
         """El tren golpea a quien este en su carril mientras pasa, una sola vez."""
         tren.z -= (self.velocidad() + c.VELOCIDAD_TREN) * dt
+        if not tren.pito and tren.z < 25:
+            tren.pito = True
+            self.eventos.append("pito")
         caja = tren.caja()
         if not tren.paso_ella and self.ella.caja(0).choca(caja):
             tren.paso_ella = True
