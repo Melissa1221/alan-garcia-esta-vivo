@@ -782,8 +782,12 @@ class Dibujo:
             latido = 1 + 0.03 * math.sin(self.reloj * 3)
             self.sprite("sombra", 640, 560, escena["sombra"] * latido, alfa=170)
         quien_habla = escena["lineas"][n_linea][0]
+        if escena["personajes"] and escena["fondo"] not in ("tv", "fotos"):     # una vereda para que no floten
+            pygame.draw.rect(self.lienzo, (175, 170, 160), (0, 520, c.ANCHO, 60))
+            pygame.draw.rect(self.lienzo, (120, 115, 108), (0, 520, c.ANCHO, 8))
         for nombre, x, alto in escena["personajes"]:
             figura = self.quien()["frente"] if nombre == "TU" else nombre
+            pygame.draw.ellipse(self.lienzo, (60, 55, 50), (x - alto * 0.22, 548, alto * 0.44, 18))     # sombra en el suelo
             salto = 10 * abs(math.sin(self.reloj * 10)) if nombre == quien_habla else 0
             self.sprite(figura, x, 560 - salto, alto)
             if nombre == "bayly":
