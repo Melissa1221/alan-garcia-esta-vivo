@@ -20,7 +20,7 @@ Z_ALAN_CERCA, Z_ALAN_LEJOS = 12.0, 22.0       # Alan corre adelante; se aleja co
 
 META = 3600            # distancia hasta la torre (casi un minuto)
 FIN_INTRO = 2.0        # segundos de "¡CORRE!" antes de que salgan obstaculos
-VELOCIDAD, ACELERA, VELOCIDAD_MAX = 46, 0.55, 88
+VELOCIDAD, ACELERA, VELOCIDAD_MAX = 44, 0.5, 80
 TIEMPO_CARRIL = 0.12
 DURA_SALTO, ATERRIZAJE = 0.62, 0.18        # tras caer no se puede saltar de inmediato
 
@@ -42,17 +42,17 @@ FILAS = (
     (("poste", "barrera", "poste"), ("barrera", "barrera", "barrera"), ("poste", N, "poste"),
      (N, "poste", "cono"), ("poste", "carretilla", N), ("barrera", "poste", "barrera")),
 )
-CADA_FILA, CADA_FILA_MIN = 1.9, 1.15        # segundos entre filas; baja con la partida
+CADA_FILA, CADA_FILA_MIN = 2.0, 1.3        # segundos entre filas; baja con la partida
 
 # Trenes de la Linea 1: vienen de frente por un carril, mas rapido que la pista
 TREN_DESDE = 0.3               # aparecen desde este punto del camino
-CADA_TREN = (6.0, 10.0)        # segundos entre trenes
+CADA_TREN = (8.0, 13.0)       # segundos entre trenes
 VELOCIDAD_TREN = 30            # se suma a la velocidad de la pista
 LARGO_TREN = 16                # en unidades de z
 PINTURAS = ("verde", "verde", "verde", "kitty", "jimin")
 
-CARGA = 0.45           # lo que tarda el tanque en llegar (el carril se pinta)
-RECARGA = 1.6
+CARGA = 0.6            # lo que tarda el tanque en llegar (el carril se pinta)
+RECARGA = 2.0
 RECARGA_SI_FALLA = 0.4
 
 GRITOS = (0.25, 0.5, 0.75)     # fracciones del camino donde grita cada chismoso
@@ -72,7 +72,7 @@ CARGA_RUGIDO = 0.75            # con el megafono, lanza tanques a los 3 carriles
 HITSTOP = 0.07                 # congelado breve al agarrar algo o recibir un golpe
 BUFFER_SALTO = 0.12            # saltar un instante antes de poder igual cuenta
 
-IA_REFLEJO = (0.4, 0.7)        # segundos que tarda en decidir Alan cuando lo maneja la computadora
+IA_REFLEJO = (0.55, 0.9)       # segundos que tarda en decidir Alan cuando lo maneja la computadora
 
 # Bayovar: hay que tomarle una foto por cada voz
 SIN_FILAS = 0.88       # desde aqui no salen obstaculos
