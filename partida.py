@@ -58,7 +58,7 @@ class Corredor:
 
 
 class Partida:
-    RELOJES = ("invulnerable", "freno", "recarga", "mareo", "golpe_visible", "aviso_no_voltees", "buffer_salto")
+    RELOJES = ("invulnerable", "freno", "recarga", "mareo", "golpe_visible", "aviso_foto", "buffer_salto")
 
     def __init__(self, dos_jugadores=False, semilla=None, vistos=None):
         self.azar = random.Random(semilla)
@@ -112,10 +112,10 @@ class Partida:
             self.buffer_salto = c.BUFFER_SALTO       # buffer: se cumple apenas pueda saltar
 
     def voltear(self):
-        """ESPACIO. En la carrera esta prohibido; en la torre cada toque es una mirada."""
+        """ESPACIO toma una foto. En la carrera sale borrosa; en Bayovar cada una cuenta."""
         if self.estado == "carrera":
-            self.aviso_no_voltees = 0.9
-            self.eventos.append("no_voltees")
+            self.aviso_foto = 0.9
+            self.eventos.append("foto_borrosa")
         elif self.estado == "torre" and self.bloqueo <= 0:
             if self.rugido > 0:                 # mirar mientras ruge: susto, pierde una mirada
                 self.miradas = max(0, self.miradas - 1)
@@ -279,17 +279,22 @@ class Partida:
         self.proximo_premio = self.premios[0][0] if self.premios else self.t + c.CADA_PREMIO
 
     def _gritar(self):
+        """Cada chismoso hace crecer a Alan; el cobrador ademas llama un tren y el vecino le pasa el megafono."""
         while self.gritos < len(c.GRITOS) and self.progreso() >= c.GRITOS[self.gritos]:
             self.gritos += 1
             self.voces += 1
             self.hitstop = 0.35
             self.eventos.append("voz")
+            if self.gritos == 2:
+                self.proximo_tren = self.t
+            elif self.gritos == 3:
+                self.megafono = True
 
     def z_tigre(self):
-        """Con menos vidas de ella, corre mas cerca; mareado, se atrasa."""
-        cerca = 1 - self.vidas / c.VIDAS
-        z = c.Z_TIGRE_LEJOS + (c.Z_TIGRE_CERCA - c.Z_TIGRE_LEJOS) * cerca
-        return z - 1.0 * min(1.0, self.mareo * 2)
+        """Distancia a la que corre Alan: se aleja con cada vida perdida; mareado, te le acercas."""
+        lejos = 1 - self.vidas / c.VIDAS
+        z = c.Z_ALAN_CERCA + (c.Z_ALAN_LEJOS - c.Z_ALAN_CERCA) * lejos
+        return z - 3.0 * min(1.0, self.mareo * 2)
 
     def _avanzar(self, dt):
         paso = self.velocidad() * dt
@@ -315,9 +320,11 @@ class Partida:
                     self.cosas.remove(cosa)
                     self._golpear("choque")
                     continue
-            if cosa.z <= self.z_tigre():
-                self.cosas.remove(cosa)
+            if cosa.z <= self.z_tigre() and not cosa.paso_tigre:      # Alan va adelante: lo pasa primero
+                cosa.paso_tigre = True
                 self._toca_tigre(cosa)
+            if cosa.z < -6 and cosa in self.cosas:
+                self.cosas.remove(cosa)
 
     def _avanzar_tren(self, tren, dt):
         """El tren golpea a quien este en su carril mientras pasa, una sola vez."""
@@ -348,6 +355,7 @@ class Partida:
     def _toca_tigre(self, cosa):
         if cosa.tipo in c.PARA_TIGRE and self.tigre.alcanza(cosa):
             self.megafono = True
+            self.cosas.remove(cosa)
             self.eventos.append("megafono")
         elif cosa.tipo in c.OBSTACULOS and self.tigre.choca_con(cosa) and self.mareo <= 0:
             self.mareo, self.carga = c.MAREO, 0.0
@@ -429,20 +437,20 @@ class Partida:
 
 
 def decidir_tigre(p):
-    """IA del tigre: no chocar, luego el megafono, perseguirla y lanzarse."""
-    yo = p.tigre.carril
-    vienen = [x for x in p.cosas if x.z < p.velocidad() * 0.75]
+    """IA de Alan: no chocar, luego el megafono, ponerse en tu carril y tirar el tanque."""
+    yo, zt = p.tigre.carril, p.z_tigre()
+    vienen = [x for x in p.cosas if 0 < x.z - zt < p.velocidad() * 0.75]
     obstaculos = [x for x in vienen if x.tipo in c.OBSTACULOS]
     primera = min((x.z for x in obstaculos), default=0)
     obstaculos = [x for x in obstaculos if x.z < primera + 10]     # solo la fila mas cercana
-    trenes = {x.carril for x in p.cosas if x.tipo == "tren" and x.z < p.velocidad() and x.z + c.LARGO_TREN > p.z_tigre()}
+    trenes = {x.carril for x in p.cosas if x.tipo == "tren" and x.z - zt < p.velocidad() and x.z + c.LARGO_TREN > zt}
     malos = {x.carril for x in obstaculos} | trenes
     altos = {x.carril for x in obstaculos if x.tipo not in c.BAJOS} | trenes
     if yo in altos:
         libres = [k for k in CARRILES if k not in altos]
         meta = min(libres, key=lambda k: (k in malos, abs(k - yo)))
         return p.mover_tigre(1 if meta > yo else -1)
-    if any(x.carril == yo and x.z < p.velocidad() * 0.28 for x in obstaculos):
+    if any(x.carril == yo and x.z - zt < p.velocidad() * 0.28 for x in obstaculos):
         return p.saltar_tigre()
     megafono = [x for x in vienen if x.tipo in c.PARA_TIGRE]
     meta = megafono[0].carril if megafono else p.ella.carril

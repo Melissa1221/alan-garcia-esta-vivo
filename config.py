@@ -16,7 +16,7 @@ SUELO = 650            # y donde pisa la corredora (z = 0)
 ANCHO_CARRIL = 250
 FOCO = 22
 Z_APARECE = 100
-Z_TIGRE_LEJOS, Z_TIGRE_CERCA = -9.0, -4.5      # el tigre corre detras (z negativa); se acerca con cada golpe
+Z_ALAN_CERCA, Z_ALAN_LEJOS = 12.0, 22.0       # Alan corre adelante; se aleja con cada vida perdida
 
 META = 3600            # distancia hasta la torre (casi un minuto)
 FIN_INTRO = 2.0        # segundos de "¡CORRE!" antes de que salgan obstaculos
@@ -51,15 +51,15 @@ VELOCIDAD_TREN = 30            # se suma a la velocidad de la pista
 LARGO_TREN = 16                # en unidades de z
 PINTURAS = ("verde", "verde", "verde", "kitty", "jimin")
 
-CARGA = 0.45           # aviso antes del zarpazo (el carril se pinta)
+CARGA = 0.45           # lo que tarda el tanque en llegar (el carril se pinta)
 RECARGA = 1.6
 RECARGA_SI_FALLA = 0.4
 
-GRITOS = (0.25, 0.5, 0.75)     # fracciones del camino donde alguien grita "¡tigre!"
-RECARGA_POR_VOZ = 0.2          # cada voz acorta la recarga del tigre
+GRITOS = (0.25, 0.5, 0.75)     # fracciones del camino donde grita cada chismoso
+RECARGA_POR_VOZ = 0.2          # cada voz acorta la recarga de Alan
 SIN_ZARPAZOS = 8.0             # segundos iniciales sin ataques
 
-# Azul = ayuda a J1. Naranja = ayuda al tigre (J1 puede agarrarlo para quitarselo)
+# Azul = ayuda a J1. Naranja = ayuda a Alan (J1 puede agarrarlo para quitarselo)
 PARA_ELLA = ("corazon", "escudo", "mentira")
 PARA_TIGRE = ("megafono",)
 PREMIOS = PARA_ELLA + PARA_TIGRE
@@ -67,23 +67,23 @@ PRIMEROS_PREMIOS = ((7.0, "corazon"), (14.0, "megafono"), (21.0, "escudo"), (28.
 CADA_PREMIO = 10.0             # despues de presentarlos todos, uno al azar cada tanto
 PRESENTAR = 2.2                # pausa para explicar cada premio la primera vez
 PRESENTAR_A = 38.0             # distancia a la que se detiene
-MENTIRA = 4.0                  # segundos que el tigre queda confundido
-CARGA_RUGIDO = 0.75            # con el megafono, el zarpazo cae en los 3 carriles
+MENTIRA = 4.0                  # segundos que Alan queda confundido
+CARGA_RUGIDO = 0.75            # con el megafono, lanza tanques a los 3 carriles
 HITSTOP = 0.07                 # congelado breve al agarrar algo o recibir un golpe
 BUFFER_SALTO = 0.12            # saltar un instante antes de poder igual cuenta
 
-IA_REFLEJO = (0.4, 0.7)        # segundos que tarda en decidir el tigre de la computadora
+IA_REFLEJO = (0.4, 0.7)        # segundos que tarda en decidir Alan cuando lo maneja la computadora
 
-# La torre
+# Bayovar: hay que tomarle una foto por cada voz
 SIN_FILAS = 0.88       # desde aqui no salen obstaculos
 DURA_ENTRADA = 2.0
 DURA_DUDA = 3.0
 MIRADAS = 3
 BLOQUEO_MIRADA = 0.9   # espera entre miradas: no sirve machacar la tecla
-AVISO_RUGIDO = 0.6     # el tigre inhala antes de rugir
+AVISO_RUGIDO = 0.6     # Alan toma aire antes de gritar
 AVISO_RUGIDO_J2 = 0.45
-DURA_RUGIDO = 0.5      # mirar mientras ruge asusta
+DURA_RUGIDO = 0.5      # la foto mientras grita sale movida
 RECARGA_RUGIDO = 1.2
-CPU_RUGE = (0.8, 2.0)  # espera extra de la computadora entre rugidos
+CPU_RUGE = (0.8, 2.0)  # espera extra de la computadora entre gritos
 SUSTOS = 3
 TIEMPO_TORRE = 15.0

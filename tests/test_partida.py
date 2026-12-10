@@ -126,10 +126,10 @@ def test_el_camino_avanza_hasta_la_torre_y_se_detiene_a_dudar():
     assert p.estado == "torre"
 
 
-def test_voltear_antes_de_la_torre_no_sirve():
+def test_la_foto_en_la_carrera_sale_borrosa():
     p = en_carrera()
     p.voltear()
-    assert p.estado == "carrera" and "no_voltees" in p.eventos
+    assert p.estado == "carrera" and "foto_borrosa" in p.eventos
 
 
 def test_tres_miradas_ganan():
@@ -227,9 +227,30 @@ def test_megafono_ruge_en_los_tres_carriles_y_ella_puede_quitarselo():
     pasar(p, c.CARGA_RUGIDO + 0.05)
     assert p.vidas == c.VIDAS - 1
     p = en_carrera()
+    p.tigre.carril = p.tigre.x = 1
     poner(p, "megafono", 0)
     pasar(p, 1.0)
     assert not p.megafono and "quitado" in p.eventos
+
+
+def test_alan_va_adelante_y_los_obstaculos_igual_llegan_a_ella():
+    p = en_carrera()
+    assert p.z_tigre() > 0
+    p.ella.carril, p.tigre.carril = 0, 0
+    poner(p, "poste", 0)
+    pasar(p, 1.5)
+    assert p.vidas == c.VIDAS - 1
+
+
+def test_cada_chismoso_hace_algo_distinto():
+    p = en_carrera()
+    p.recorrido = c.META * 0.5 + 1
+    pasar(p, 0.05)
+    assert p.gritos == 2 and p.proximo_tren <= p.t
+    pasar(p, 0.5)
+    p.recorrido = c.META * 0.75 + 1
+    pasar(p, 0.05)
+    assert p.gritos == 3 and p.megafono
 
 
 def test_cada_potenciador_se_explica_una_sola_vez():
