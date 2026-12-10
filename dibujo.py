@@ -32,6 +32,13 @@ PREMIO = {
 }
 GRITONES = ("gorra", "audifonos", "abuelo")
 
+# Pintura de cada tren: cuerpo, sombra, techo
+TRENES = {
+    "verde": ((40, 160, 95), (25, 105, 62), (205, 210, 214)),
+    "kitty": ((250, 165, 205), (205, 115, 160), (255, 235, 245)),
+    "jimin": ((150, 100, 215), (105, 65, 165), (225, 210, 245)),
+}
+
 # Donde va la cara pegada en cada sprite: centro (x, y) y alto, como fraccion del sprite
 CARAS = {
     "tigre_corre": (0.5, 0.1, 0.32), "tigre_corre2": (0.5, 0.1, 0.32), "tigre_salta": (0.5, 0.1, 0.3),
@@ -268,7 +275,51 @@ class Dibujo:
                 pygame.draw.polygon(self.lienzo, color, cara)
                 pygame.draw.polygon(self.lienzo, BORDE, cara, borde_linea)
 
+    def tren(self, tren):
+        """Caja en perspectiva: costado, techo y frente, con ventanas."""
+        cuerpo, sombra, techo = TRENES[tren.pintura]
+        z0, z1 = max(tren.z, -3.0), tren.z + c.LARGO_TREN
+        if z1 < -3:
+            return
+        izq, der, alto = tren.carril - 0.42, tren.carril + 0.42, 300
+
+        def punto(k, z, h=0.0):
+            x, y, e = proyectar(k, z)
+            return x, y - h * e
+
+        if tren.carril != 0:                                   # el costado que mira al centro
+            k = der if tren.carril < 0 else izq
+            costado = [punto(k, z0), punto(k, z1), punto(k, z1, alto), punto(k, z0, alto)]
+            pygame.draw.polygon(self.lienzo, sombra, costado)
+            z = z0 + 1.5
+            while z < z1 - 2:
+                ventana = [punto(k, z, 170), punto(k, z + 2.2, 170), punto(k, z + 2.2, 250), punto(k, z, 250)]
+                pygame.draw.polygon(self.lienzo, (40, 50, 70), ventana)
+                z += 3.5
+        pygame.draw.polygon(self.lienzo, techo, [punto(izq, z0, alto), punto(der, z0, alto), punto(der, z1, alto), punto(izq, z1, alto)])
+        if tren.z < -3:
+            return
+        x0, y0 = punto(izq, z0)
+        x1, _ = punto(der, z0)
+        e = proyectar(tren.carril, z0)[2]
+        frente = pygame.Rect(x0, y0 - alto * e, x1 - x0, alto * e)
+        pygame.draw.rect(self.lienzo, cuerpo, frente, border_radius=int(30 * e))
+        pygame.draw.rect(self.lienzo, (40, 50, 70), frente.inflate(-50 * e, -170 * e).move(0, -55 * e), border_radius=int(14 * e))
+        pygame.draw.rect(self.lienzo, c.BLANCO, (frente.x, frente.bottom - 95 * e, frente.width, 16 * e))
+        for lado in (-1, 1):                                    # faros
+            pygame.draw.circle(self.lienzo, (255, 240, 150), (frente.centerx + lado * frente.width * 0.32, frente.bottom - 45 * e), 16 * e)
+        if tren.pintura == "kitty":                             # lazo
+            cx, cy = frente.centerx + frente.width * 0.25, frente.y + 18 * e
+            for lado in (-1, 1):
+                pygame.draw.polygon(self.lienzo, c.ROJO, [(cx, cy), (cx + lado * 50 * e, cy - 28 * e), (cx + lado * 50 * e, cy + 28 * e)])
+            pygame.draw.circle(self.lienzo, c.ROJO, (cx, cy), 14 * e)
+        elif tren.pintura == "jimin" and e > 0.25:
+            tam = max(t for t in self.fuentes if t <= 48 * e) if 48 * e >= 22 else 22
+            self.texto("JIMIN", frente.centerx, frente.bottom - 120 * e, tam, c.BLANCO, borde=False)
+
     def cosa(self, cosa):
+        if cosa.tipo == "tren":
+            return self.tren(cosa)
         x, y, e = proyectar(cosa.carril, cosa.z)
         if cosa.z < -2:
             return

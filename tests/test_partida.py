@@ -5,7 +5,7 @@ from robots import DT, RobotElla, RobotTigre, jugar
 
 def en_carrera(**cambios):
     p = Partida(dos_jugadores=True, semilla=1, vistos=set(c.PREMIOS))
-    p.estado, p.t, p.proxima_fila, p.proximo_premio = "carrera", 20.0, 9999, 9999
+    p.estado, p.t, p.proxima_fila, p.proximo_premio, p.proximo_tren = "carrera", 20.0, 9999, 9999, 9999
     for nombre, valor in cambios.items():
         setattr(p, nombre, valor)
     p.gritos = sum(p.progreso() >= g for g in c.GRITOS)     # los que ya habrian gritado en ese punto
@@ -257,3 +257,22 @@ def test_en_la_torre_se_mira_una_vez_por_voz():
     p.voces = 1
     p.voltear()
     assert p.estado == "victoria"
+
+
+def test_el_tren_golpea_aunque_te_metas_cuando_ya_paso_el_frente():
+    p = en_carrera(recorrido=c.META * 0.5)
+    tren = Cosa("tren", 1, "verde")
+    tren.z = -2.0                       # el frente ya paso, la cola sigue al lado
+    p.cosas.append(tren)
+    p.mover(1)
+    pasar(p, 0.2)
+    assert p.vidas == c.VIDAS - 1
+
+
+def test_con_un_tren_la_fila_igual_deja_salida():
+    p = en_carrera(recorrido=c.META * 0.5)
+    for fila in [f for nivel in c.FILAS for f in nivel]:
+        for carril in (-1, 0, 1):
+            nueva = p._con_salida(fila, {carril})
+            libres = [t for k, t in zip((-1, 0, 1), nueva) if k != carril and (t is None or t in c.BAJOS)]
+            assert libres, (fila, carril, nueva)

@@ -27,7 +27,12 @@ class RobotElla:
             return
         ven = [x for x in p.cosas if 0 < x.z < p.velocidad() * 0.9]
         peligro = {k: 0.0 for k in CARRILES}
+        for x in p.cosas:
+            if x.tipo == "tren" and x.z < p.velocidad() * 1.2 and x.z + c.LARGO_TREN > -1:
+                peligro[x.carril] += 9
         for x in ven:
+            if x.tipo == "tren":
+                continue
             if x.tipo in c.PREMIOS:
                 peligro[x.carril] -= 3          # los potenciadores atraen
             else:

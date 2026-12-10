@@ -44,6 +44,13 @@ FILAS = (
 )
 CADA_FILA, CADA_FILA_MIN = 1.9, 1.15        # segundos entre filas; baja con la partida
 
+# Trenes de la Linea 1: vienen de frente por un carril, mas rapido que la pista
+TREN_DESDE = 0.3               # aparecen desde este punto del camino
+CADA_TREN = (6.0, 10.0)        # segundos entre trenes
+VELOCIDAD_TREN = 30            # se suma a la velocidad de la pista
+LARGO_TREN = 16                # en unidades de z
+PINTURAS = ("verde", "verde", "verde", "kitty", "jimin")
+
 CARGA = 0.45           # aviso antes del zarpazo (el carril se pinta)
 RECARGA = 1.6
 RECARGA_SI_FALLA = 0.4

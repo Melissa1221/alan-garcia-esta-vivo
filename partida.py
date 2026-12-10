@@ -10,9 +10,15 @@ CARRILES = (-1, 0, 1)
 class Cosa:
     """Obstaculo o potenciador en la pista."""
 
-    def __init__(self, tipo, carril):
+    def __init__(self, tipo, carril, pintura=None):
         self.tipo, self.carril, self.z = tipo, carril, float(c.Z_APARECE)
-        self.paso_ella = False
+        self.paso_ella = self.paso_tigre = False
+        self.pintura = pintura          # solo los trenes
+
+    def ocupa(self, z):
+        """Un tren ocupa su carril desde su frente hasta su cola."""
+        largo = c.LARGO_TREN if self.tipo == "tren" else 0
+        return self.z <= z <= self.z + largo
 
 
 class Corredor:
@@ -79,6 +85,7 @@ class Partida:
         self.proximo_rugido = 0.0
         self.como_perdio = ""           # "vidas", "sustos" o "tiempo"
         self.proxima_fila = c.FIN_INTRO
+        self.proximo_tren = 0.0
         self.ultima_fila = None
         self.premios = list(c.PRIMEROS_PREMIOS)
         self.proximo_premio = self.premios[0][0]
@@ -209,6 +216,7 @@ class Partida:
             self._tigre_automatico(dt)
         if self.estado in ("intro", "carrera"):
             self._aparecer()
+            self._poner_tren()
             self._avanzar(dt)
             self._gritar()
         if self.estado == "carrera" and self.recorrido >= c.META:
@@ -222,6 +230,7 @@ class Partida:
         nivel = min(2, int(self.progreso() * 3))
         fila = self.azar.choice([f for f in c.FILAS[nivel] if f != self.ultima_fila])
         self.ultima_fila = fila
+        fila = self._con_salida(fila, self.carriles_con_tren())
         self.cosas += [Cosa(tipo, k) for k, tipo in zip(CARRILES, fila) if tipo]
         libres = [k for k, tipo in zip(CARRILES, fila) if tipo is None]
         if self.t >= self.proximo_premio and libres:
@@ -229,6 +238,36 @@ class Partida:
         # Dificultad dinamica: con pocas vidas, las filas vienen mas separadas
         alivio = 0.15 * max(0, 3 - self.vidas)
         self.proxima_fila = self.t + max(c.CADA_FILA_MIN, c.CADA_FILA - 0.012 * self.t) + alivio
+
+    def carriles_con_tren(self):
+        return {x.carril for x in self.cosas if x.tipo == "tren" and x.z + c.LARGO_TREN > -2}
+
+    def _con_salida(self, fila, trenes):
+        """Si un tren tapa un carril, la fila deja libre al menos uno de los otros."""
+        fila = [None if k in trenes else tipo for k, tipo in zip(CARRILES, fila)]
+        otros = [i for i, k in enumerate(CARRILES) if k not in trenes]
+        if otros and all(fila[i] is not None and fila[i] not in c.BAJOS for i in otros):
+            fila[self.azar.choice(otros)] = None
+        return tuple(fila)
+
+    def _poner_tren(self):
+        if self.progreso() < c.TREN_DESDE or self.progreso() >= c.SIN_FILAS or self.t < self.proximo_tren:
+            return
+        self.proximo_tren = self.t + self.azar.uniform(*c.CADA_TREN)
+        carril = self.azar.choice(CARRILES)
+        trenes = self.carriles_con_tren() | {carril}
+        if len(trenes) >= len(CARRILES):
+            return
+        # Las filas que ya vienen tambien deben dejar salida
+        for z in {round(x.z, 2) for x in self.cosas if x.tipo in c.OBSTACULOS and x.tipo != "tren"}:
+            fila = [next((x for x in self.cosas if x.carril == k and round(x.z, 2) == z and x.tipo != "tren"), None)
+                    for k in CARRILES]
+            nueva = self._con_salida([x.tipo if x else None for x in fila], trenes)
+            for x, tipo in zip(fila, nueva):
+                if x and tipo is None and x.tipo in c.OBSTACULOS:
+                    self.cosas.remove(x)
+        self.cosas.append(Cosa("tren", carril, self.azar.choice(c.PINTURAS)))
+        self.eventos.append("tren")
 
     def _poner_premio(self, libres):
         """Primero en el orden de PRIMEROS_PREMIOS; despues al azar."""
@@ -257,6 +296,9 @@ class Partida:
         if self.estado == "carrera":
             self.recorrido += paso
         for cosa in list(self.cosas):
+            if cosa.tipo == "tren":
+                self._avanzar_tren(cosa, dt)
+                continue
             cosa.z -= paso
             if cosa.tipo in c.PREMIOS and cosa.tipo not in self.vistos and cosa.z < c.PRESENTAR_A:
                 self.vistos.add(cosa.tipo)
@@ -276,6 +318,19 @@ class Partida:
             if cosa.z <= self.z_tigre():
                 self.cosas.remove(cosa)
                 self._toca_tigre(cosa)
+
+    def _avanzar_tren(self, tren, dt):
+        """El tren golpea a quien este en su carril mientras pasa, una sola vez."""
+        tren.z -= (self.velocidad() + c.VELOCIDAD_TREN) * dt
+        if not tren.paso_ella and tren.ocupa(0) and tren.carril == self.ella.carril:
+            tren.paso_ella = True
+            self._golpear("choque")
+        if not tren.paso_tigre and tren.ocupa(self.z_tigre()) and tren.carril == self.tigre.carril and self.mareo <= 0:
+            tren.paso_tigre = True
+            self.mareo, self.carga = c.MAREO, 0.0
+            self.eventos.append("tigre_choque")
+        if tren.z + c.LARGO_TREN < -14:
+            self.cosas.remove(tren)
 
     def _agarrar(self, tipo):
         self.hitstop = c.HITSTOP
@@ -380,8 +435,9 @@ def decidir_tigre(p):
     obstaculos = [x for x in vienen if x.tipo in c.OBSTACULOS]
     primera = min((x.z for x in obstaculos), default=0)
     obstaculos = [x for x in obstaculos if x.z < primera + 10]     # solo la fila mas cercana
-    malos = {x.carril for x in obstaculos}
-    altos = {x.carril for x in obstaculos if x.tipo not in c.BAJOS}
+    trenes = {x.carril for x in p.cosas if x.tipo == "tren" and x.z < p.velocidad() and x.z + c.LARGO_TREN > p.z_tigre()}
+    malos = {x.carril for x in obstaculos} | trenes
+    altos = {x.carril for x in obstaculos if x.tipo not in c.BAJOS} | trenes
     if yo in altos:
         libres = [k for k in CARRILES if k not in altos]
         meta = min(libres, key=lambda k: (k in malos, abs(k - yo)))

@@ -15,14 +15,15 @@ RECORD = Path(__file__).parent / "record.txt"
 LETREROS = {
     "zarpazo": ("¡TE ALCANZÓ! -1 vida", c.NARANJA),
     "choque": ("¡CHOQUE! -1 vida", c.ROJO),
-    "tigre_choque": ("¡El tigre se chocó!", c.AZUL),
+    "tigre_choque": ("¡El chisme se chocó!", c.AZUL),
     "corazon": ("+1 VIDA", c.ROJO),
     "escudo": ("¡ESCUDO!", c.AZUL),
     "escudo_roto": ("¡El escudo te salvó!", c.AZUL),
-    "mentira": ("¡ES MENTIRA! El tigre se encoge", c.AZUL),
-    "quitado": ("¡Le quitaste el megáfono al tigre!", c.AZUL),
-    "megafono": ("¡El tigre tiene el megáfono!", c.NARANJA),
+    "mentira": ("¡DESMENTIDO! El chisme se encoge", c.AZUL),
+    "quitado": ("¡Le quitaste el megáfono al chisme!", c.AZUL),
+    "megafono": ("¡El chisme tiene el megáfono!", c.NARANJA),
     "susto": ("¡SUSTO! Espera a que deje de rugir", c.NARANJA),
+    "tren": ("¡VIENE EL TREN! Cámbiate de carril", (255, 220, 40)),
 }
 CHISPAS = {"corazon": c.ROJO, "escudo": c.AZUL, "mentira": c.AZUL, "quitado": c.NARANJA,
            "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA}

@@ -97,6 +97,7 @@ def efectos():
         "susto": juntar((0, rugido(0.5, 1.6)), (0, tono(900, 300, 0.25, "cuadrada", 0.25))),
         "miau": juntar((0, tono(620, 980, 0.22, "seno", 0.5, 0.04)), (0.2, tono(980, 560, 0.4, "seno", 0.5))),
         "letra": tono(700, 700, 0.025, "cuadrada", 0.08),
+        "tren": suavizar(juntar((0, tono(311, 311, 0.7, "cuadrada", 0.2, 0.05)), (0, tono(392, 392, 0.7, "cuadrada", 0.2, 0.05))), 0.3),
         "torre": escala((523, 659, 784), 0.1, 0.25, "seno", 0.4),
         "derrota": juntar((0, rugido(1.4, 1.4)), (0.2, escala((392, 330, 262, 196), 0.2, 0.35))),
         # rugido que baja de tono, silencio, maullido y celebracion
