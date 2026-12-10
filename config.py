@@ -49,7 +49,7 @@ TREN_DESDE = 0.3               # aparecen desde este punto del camino
 CADA_TREN = (8.0, 13.0)       # segundos entre trenes
 VELOCIDAD_TREN = 30            # se suma a la velocidad de la pista
 LARGO_TREN = 16                # en unidades de z
-PINTURAS = ("verde", "verde", "verde", "kitty", "jimin")
+PINTURAS = ("verde", "verde", "verde", "kitty", "jimin", "tomas")
 
 CARGA = 0.75           # lo que tarda el tanque en llegar (el carril se pinta)
 RECARGA = 2.0

@@ -46,6 +46,7 @@ TRENES = {
     "verde": ((60, 175, 60), (215, 218, 222)),
     "kitty": ((140, 185, 230), (225, 235, 248)),
     "jimin": ((45, 185, 210), (220, 238, 245)),
+    "tomas": ((40, 90, 200), (30, 30, 35)),
 }
 
 # Donde va la cara pegada en cada sprite: centro (x, y) y alto, como fraccion del sprite
