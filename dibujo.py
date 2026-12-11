@@ -194,18 +194,19 @@ class Dibujo(DibujoPoderes):     # los poderes se dibujan en dibujo_poderes.py
         self.grito = None                   # (quien grita, desde cuando)
         self.pos_ella = (c.ANCHO / 2, c.SUELO)
 
-    def texto(self, texto, x, y, tam=36, color=c.BLANCO, borde=True):
-        """Texto centrado; el borde oscuro lo hace legible sobre cualquier fondo."""
+    def texto(self, texto, x, y, tam=36, color=c.BLANCO, borde=True, izquierda=False):
+        """Texto centrado (o desde x hacia la derecha); el borde oscuro lo hace legible sobre cualquier fondo."""
         fuente = self.fuentes[tam]
+        ancla = "midleft" if izquierda else "center"
         if borde:
             sombra = fuente.render(texto, True, c.NEGRO)
             g = max(2, tam // 14)
             if tam >= 48:                       # sombra dura hacia abajo, como cartel pintado
-                self.lienzo.blit(sombra, sombra.get_rect(center=(x + g, y + 2 * g + 2)))
+                self.lienzo.blit(sombra, sombra.get_rect(**{ancla: (x + g, y + 2 * g + 2)}))
             for dx, dy in ((-g, 0), (g, 0), (0, -g), (0, g), (-g, -g), (g, g), (-g, g), (g, -g)):
-                self.lienzo.blit(sombra, sombra.get_rect(center=(x + dx, y + dy)))
+                self.lienzo.blit(sombra, sombra.get_rect(**{ancla: (x + dx, y + dy)}))
         imagen = fuente.render(texto, True, color)
-        self.lienzo.blit(imagen, imagen.get_rect(center=(x, y)))
+        self.lienzo.blit(imagen, imagen.get_rect(**{ancla: (x, y)}))
 
     def parrafo(self, texto, x, y, ancho, tam, color):
         """Texto a la izquierda con salto de linea."""
@@ -1211,14 +1212,15 @@ class Dibujo(DibujoPoderes):     # los poderes se dibujan en dibujo_poderes.py
         self.texto("Tu camino: verde = limpio, rojo = te golpearon", c.ANCHO / 2, y + 36, 22)
 
     def pausa(self, volumen):
-        self.velo((10, 10, 20), 170)
-        self.texto("PAUSA", c.ANCHO / 2, 260, 96)
-        self.texto("ESC o clic: seguir   |   Q: menú", c.ANCHO / 2, 360, 36)
-        self.texto("MÚSICA", c.ANCHO / 2, 450, 36)
+        self.velo((10, 10, 20), 200)
+        self.texto("PAUSA", c.ANCHO / 2, 55, 64)
+        self.texto("ESC o clic: seguir   |   Q: menú", c.ANCHO / 2, 108, 28)
+        self.lista_poderes()                    # que hace cada poder de las cajas «?»
+        self.texto("MÚSICA", c.ANCHO / 2 - 200, 655, 28)
         for i in range(5):                      # 5 rayitas, una por cada 20 %
-            rayita = pygame.Rect(c.ANCHO / 2 - 150 + i * 62, 480, 52, 30)
+            rayita = pygame.Rect(c.ANCHO / 2 - 120 + i * 48, 642, 40, 26)
             pygame.draw.rect(self.lienzo, c.VERDE if volumen > i * 0.2 + 0.01 else c.VACIO, rayita, border_radius=4)
-        self.texto("FLECHAS: bajar o subir", c.ANCHO / 2, 545, 28)
+        self.texto("(flechas)", c.ANCHO / 2 + 205, 655, 22)
 
     def mostrar(self, dt):
         self.temblor = max(0.0, self.temblor - dt * 60)

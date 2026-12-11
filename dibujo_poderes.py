@@ -17,6 +17,15 @@ NOMBRES_PODER = {
     "caballo": "CABALLO VIEJO", "patada": "LA PATADA", "imbeciles": "¡IMBÉCILES!",
     "plata": "LLEGA SOLA", "reggaeton": "REGGAETÓN", "tren": "TREN ELÉCTRICO",
 }
+# Lo que hace cada poder, para la lista de la pausa
+EFECTOS_PODER = {
+    "gaaa": "Borra los obstáculos de la vía", "combi": "Nada te golpea por 3 segundos",
+    "llanta": "Le lanzas una llanta: si le pega, lo marea", "yape": "+1 vida (o escudo si estás completa)",
+    "bebito": "Alan se pone a bailar y no ataca", "novayan": "Alan pierde el poder que tenía",
+    "caballo": "Galopa y ataca más seguido", "patada": "Te patea un cono: ¡salta!",
+    "imbeciles": "Su próximo tanque cae en los 3 carriles", "plata": "Billetes que te tapan la vista",
+    "reggaeton": "Tus flechas van al revés", "tren": "Te manda un tren a tu carril",
+}
 RULETAS = {TU: tuple(NOMBRES_PODER)[:6], ALAN: tuple(NOMBRES_PODER)[6:]}
 # Frase que sale arriba al usar cada poder
 AVISOS_PODER = {
@@ -237,6 +246,17 @@ class DibujoPoderes:
             self.texto(nombre, max(medio, min(c.ANCHO - medio, x)), y + 62, 22, color if color != c.AZUL else AMARILLO)
             if pista and int(self.reloj * 4) % 4:
                 self.etiqueta_simple(pista, x + 125, y, color)
+
+    def lista_poderes(self):
+        """En la pausa: los 12 poderes con su icono y lo que hacen, tuyos a la izquierda y de Alan a la derecha."""
+        for quien, x, color, titulo in ((TU, 70, c.AZUL, "TUS PODERES · ESPACIO"), (ALAN, 680, c.NARANJA, "LOS DE ALAN")):
+            self.texto(titulo, x + 265, 165, 36, color)
+            for i, poder in enumerate(RULETAS[quien]):
+                y = 230 + i * 66
+                self.caja(pygame.Rect(x, y - 28, 56, 56), (30, 28, 40), color, 3)
+                self.icono_poder(poder, x + 28, y, 0.6)
+                self.texto(NOMBRES_PODER[poder], x + 72, y - 12, 28, color, izquierda=True)
+                self.texto(EFECTOS_PODER[poder], x + 72, y + 15, 22, izquierda=True)
 
     def marcador_poderes(self, p):
         if p.t < c.PRIMERA_CAJA - 1:
