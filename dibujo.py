@@ -16,10 +16,10 @@ from historia import ESCENAS, FOTOS, NOMBRES
 SPRITES = Path(__file__).parent / "arte" / "sprites"
 
 # Viaducto del Tren Electrico: concreto, balasto, durmientes y rieles
-# Via en grises frios: separada del fondo calido por temperatura y por luz
-CONCRETO, CONCRETO_OSCURO, CONCRETO_CLARO = (200, 204, 212), (104, 110, 124), (240, 242, 246)
+# Via calida y fondo frio: se separan por temperatura y por luz, sin usar los colores con significado
+CONCRETO, CONCRETO_OSCURO, CONCRETO_CLARO = (226, 218, 204), (140, 128, 114), (248, 243, 232)
 FUENTES = Path(__file__).parent / "arte" / "fuentes"
-BALASTO, DURMIENTE, RIEL, BORDE = (118, 120, 130), (62, 58, 60), (240, 242, 250), (50, 52, 62)
+BALASTO, DURMIENTE, RIEL, BORDE = (128, 112, 98), (78, 56, 42), (240, 242, 250), (50, 52, 62)
 
 # Alto en pixeles de cada obstaculo en z = 0
 PIXELES_POR_PISO = 150         # alto en pantalla de una caja de alto 1, a escala 1
@@ -144,14 +144,29 @@ def apagar(foto):
     ancho, alto = foto.get_size()
     foto = pygame.transform.smoothscale(pygame.transform.smoothscale(foto, (ancho // 3, alto // 3)), (ancho, alto))
     gris = pygame.transform.grayscale(foto)
-    gris.set_alpha(70)
+    gris.set_alpha(40)
     foto.blit(gris, (0, 0))
-    foto.fill((150, 160, 185), special_flags=pygame.BLEND_RGB_MULT)    # mas oscura y fria
+    foto.fill((175, 182, 198), special_flags=pygame.BLEND_RGB_MULT)    # algo mas oscura y fria
     neblina = pygame.Surface((ancho, alto))
     neblina.fill((95, 105, 125))
     neblina.set_alpha(55)
     foto.blit(neblina, (0, 0))
     return foto
+
+
+def cielo():
+    """Perspectiva aerea y luz en el punto de fuga: lo lejano se aclara, la mirada va hacia adelante.
+    Se calcula una sola vez."""
+    aire = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
+    for y in range(120, 361):                   # bruma clara que crece hacia el horizonte
+        pygame.draw.line(aire, (205, 218, 235, int(110 * (y - 120) / 240)), (0, y), (c.ANCHO, y))
+    for y in range(361, 420):                   # y se apaga debajo de el
+        pygame.draw.line(aire, (205, 218, 235, int(110 * (420 - y) / 60)), (0, y), (c.ANCHO, y))
+    luz = pygame.Surface((c.ANCHO, c.ALTO))
+    for r in range(420, 0, -6):                 # circulos concentricos, mas claros al centro
+        k = 1 - r / 420
+        pygame.draw.circle(luz, (int(255 * 0.27 * k), int(240 * 0.27 * k), int(205 * 0.27 * k)), (640, 360), r)
+    return aire, luz
 
 
 class Dibujo:
@@ -163,6 +178,9 @@ class Dibujo:
         self.lienzo = pygame.Surface((c.ANCHO, c.ALTO))
         self.img = Imagenes()
         self.fondo = apagar(self.img.cubrir("fondo"))
+        self.aire, self.luz = cielo()
+        self.ondas = []                 # anillos que crecen al agarrar un potenciador
+        self.destello = 0.0
         # Titulos en Bungee (letras de cartel, cuadradas como los voxeles); lo chico en Atkinson
         # Hyperlegible, hecha para leerse de lejos. Las dos vienen en arte/fuentes con su licencia.
         titulos, textos = FUENTES / "Bungee-Regular.ttf", FUENTES / "AtkinsonHyperlegible-Bold.ttf"
@@ -295,6 +313,8 @@ class Dibujo:
     def escenario(self, p):
         mover = camino["curva"] * 300
         self.lienzo.blit(self.fondo, ((c.ANCHO - self.fondo.get_width()) / 2 - mover, c.ALTO - self.fondo.get_height()))
+        self.lienzo.blit(self.aire, (0, 0))
+        self.lienzo.blit(self.luz, (0, 0), special_flags=pygame.BLEND_RGB_ADD)
         tramos = [-12, -6, 0, 4, 9, 15, 23, 33, 46, 62, 82, 106, 135, 170]
         borde = lambda k: [proyectar(k, z)[:2] for z in tramos]
         pygame.draw.polygon(self.lienzo, BALASTO, borde(-1.6) + borde(1.6)[::-1])
@@ -433,6 +453,9 @@ class Dibujo:
         cy, r = y - 95 * e - (0, 6, 10, 6)[paso] * e, 50 * e
         ficha = pygame.Rect(0, 0, 2 * r, 2 * r)
         ficha.center = (x, cy)
+        respaldo = ficha.inflate(*(2 * r * (0.3, 0.4, 0.45, 0.4)[paso],) * 2)   # lo que se puede agarrar resalta
+        pygame.draw.rect(self.lienzo, color, respaldo, border_radius=3)
+        pygame.draw.rect(self.lienzo, c.NEGRO, respaldo, max(1, int(3 * e)), border_radius=3)
         self.caja(ficha, c.BLANCO, color, max(2, int(7 * e)))
         lado = max(3, int(9 * e))                           # destello: un pixel por esquina, uno a la vez
         esquina = ((ficha.left, ficha.top), (ficha.right, ficha.top), (ficha.right, ficha.bottom), (ficha.left, ficha.bottom))[paso]
@@ -641,7 +664,9 @@ class Dibujo:
             return
         if p.t < 6 or p.dos_jugadores:         # al inicio, para que sepas cual eres
             self.etiqueta("J1 TÚ" if p.dos_jugadores else "TÚ", x, arriba - 15, c.AZUL)
+        self.lineas_de_velocidad(p)
         self.mover_particulas(dt)
+        self.mover_ondas()
         self.gritando(p)
         self.marcador(p)
         if p.aviso_premio > 0 and self.reloj >= self.mensaje_hasta:     # un texto arriba a la vez
@@ -792,10 +817,39 @@ class Dibujo:
                                              random.uniform(0.4, 0.8), color, tam * random.uniform(0.6, 1.3), gravedad))
 
     def confeti(self, n=6):
-        colores = (c.ROJO, c.AZUL, c.NARANJA, c.VERDE, c.AMARILLO, c.BLANCO)
+        colores = (c.AZUL, c.VERDE, c.AMARILLO, c.BLANCO)       # sin el naranja: es de Alan
         for _ in range(n):
             self.particulas.append(Particula(random.uniform(0, c.ANCHO), -20, random.uniform(-60, 60),
                                              random.uniform(100, 260), 4.0, random.choice(colores), 9, 40))
+
+    def onda(self, x, y, color):
+        """Anillo que crece desde ti al agarrar un potenciador, con un destello corto."""
+        self.ondas.append((x, y, color, self.reloj))
+        self.destello = 2 / c.FPS
+
+    def mover_ondas(self):
+        for onda in list(self.ondas):
+            x, y, color, desde = onda
+            k = (self.reloj - desde) / 0.25
+            if k >= 1:
+                self.ondas.remove(onda)
+                continue
+            pygame.draw.circle(self.lienzo, color, (x, y), 20 + 140 * k, 6)
+        if self.destello > 0:
+            self.destello -= 1 / c.FPS
+            self.velo(c.BLANCO, 50)
+
+    def lineas_de_velocidad(self, p):
+        """Con turbo: trazos blancos en los bordes que apuntan al punto de fuga."""
+        if p.turbo <= 0:
+            return
+        azar = random.Random(int(self.reloj * 20))          # cambian 20 veces por segundo
+        for _ in range(10):
+            a = azar.uniform(0, 2 * math.pi)
+            r0 = azar.uniform(430, 520)
+            largo = azar.uniform(40, 90)
+            ux, uy = math.cos(a), math.sin(a)
+            pygame.draw.line(self.lienzo, c.BLANCO, (640 + ux * r0, 360 + uy * r0), (640 + ux * (r0 + largo), 360 + uy * (r0 + largo)), 3)
 
     def mover_particulas(self, dt):
         for q in list(self.particulas):

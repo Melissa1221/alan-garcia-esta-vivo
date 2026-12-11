@@ -195,6 +195,8 @@ class Juego:
             self.sonidos.parar_cancion()
         if evento in CHISPAS:
             d.chispas(*d.pos_ella, CHISPAS[evento], 26 if evento in ("choque", "zarpazo") else 20)
+        if evento in ("corazon", "escudo", "mentira", "quitado"):     # agarraste algo: onda y destello
+            d.onda(*d.pos_ella, CHISPAS[evento])
         if evento == "voz":
             d.grito = (GRITONES[self.partida.gritos - 1], d.reloj)
         elif evento == "castillo":
