@@ -15,17 +15,18 @@ te tira tanques de agua y crece cada vez que alguien grita que lo vio. En Bayóv
 
 ## Cómo jugar
 
-Necesita Python 3.12 o 3.13.
+Necesita Python 3.12 o 3.13. El script prepara el entorno la primera vez (crea `.venv` e instala pygame)
+y después solo abre el juego:
 
 ```
 git clone https://github.com/Melissa1221/alan-garcia-esta-vivo
 cd alan-garcia-esta-vivo
-python3 -m venv .venv
-.venv/bin/pip install -r requirements.txt
-.venv/bin/python main.py
+./jugar.sh          # macOS y Linux
+jugar.bat           # Windows (o doble clic)
 ```
 
-En Windows: `.venv\Scripts\pip` y `.venv\Scripts\python`.
+A mano: `python3 -m venv .venv`, `.venv/bin/pip install -r requirements.txt` y `.venv/bin/python main.py`
+(en Windows, `.venv\Scripts\pip` y `.venv\Scripts\python`).
 
 | | Teclas |
 |---|---|
