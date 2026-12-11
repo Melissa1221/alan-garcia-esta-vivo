@@ -1,4 +1,4 @@
-"""Todos los sonidos se sintetizan aqui con ondas; no hay archivos de audio."""
+"""Efectos sintetizados con ondas, mas la cancion (musica/) y los memes de los poderes (audios/)."""
 
 import math
 import random
@@ -10,6 +10,9 @@ import pygame
 HZ = 22050
 # Cancion de la carrera; si falta el archivo, suena la musica sintetizada
 CANCION = Path(__file__).parent / "musica" / "imbeciles.mp3"
+# Memes de los poderes (tu_gaaa.ogg, alan_plata.ogg...), recortados con herramientas/audios.py
+MEMES = Path(__file__).parent / "audios"
+CANAL_MEME = 3
 
 
 def onda(fase, forma):
@@ -108,6 +111,11 @@ def efectos():
         "letra": tono(900, 700, 0.02, "seno", 0.12),
         "amaga": tono(300, 700, 0.35, "seno", 0.3),                       # sube: va a patear
         "patadita": juntar((0, golpe), (0, tono(140, 50, 0.2, "seno", 0.9)), (0.12, tono(500, 250, 0.15, "seno", 0.3))),
+        "caja": escala((659, 784, 988, 1319), 0.05, 0.12, "cuadrada", 0.16),
+        "poder_listo": escala((1047, 1568), 0.08, 0.2, "seno", 0.35),
+        "atropella": juntar((0, golpe), (0, tono(220, 90, 0.18, "seno", 0.4))),
+        "llanta_acierta": juntar((0, golpe), (0.06, tono(700, 250, 0.3, "seno", 0.4))),
+        "alan_tren": bocina,
         "lapices": juntar(*[(i * 0.06, tono(2400, 1200, 0.05, "seno", 0.25)) for i in range(3)], (0.2, golpe)),
         "tren": bocina,
         "pito": bocina,
@@ -159,7 +167,8 @@ class Sonidos:
         if not self.activo:
             return
         pygame.mixer.set_num_channels(24)
-        pygame.mixer.set_reserved(3)
+        pygame.mixer.set_reserved(4)         # 3 capas de musica y el meme
+        self.memes = {f.stem: pygame.mixer.Sound(str(f)) for f in MEMES.glob("*.ogg")}
         crudos = efectos()
         self.efectos = {nombre: a_sonido(m) for nombre, m in crudos.items()}
         # Los sonidos frecuentes varian un poco de tono para no cansar
@@ -184,7 +193,8 @@ class Sonidos:
         elif not sonar and self.cancion_estado == "sonando":
             pygame.mixer.music.pause()
         if sonar:
-            pygame.mixer.music.set_volume(0.6 * self.volumen)
+            fondo = 0.15 if pygame.mixer.Channel(CANAL_MEME).get_busy() else 0.6     # baja para que se oiga el meme
+            pygame.mixer.music.set_volume(fondo * self.volumen)
             self.cancion_estado = "sonando"
         elif self.cancion_estado == "sonando":
             self.cancion_estado = "en pausa"
@@ -195,7 +205,9 @@ class Sonidos:
             self.cancion_estado = "parada"
 
     def tocar(self, nombre, volumen=1.0):
-        if self.activo and nombre in self.efectos:
+        if self.activo and nombre in self.memes:
+            pygame.mixer.Channel(CANAL_MEME).play(self.memes[nombre])     # uno a la vez: el nuevo corta al anterior
+        elif self.activo and nombre in self.efectos:
             sonido = self.efectos[nombre]
             if nombre in self.variantes:
                 sonido = random.choice(self.variantes[nombre])
