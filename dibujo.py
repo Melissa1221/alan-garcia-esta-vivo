@@ -751,11 +751,25 @@ class Dibujo(DibujoPoderes):     # los poderes se dibujan en dibujo_poderes.py
                 if a < b and sum(u != v for u, v in zip(a, b)) == 1:
                     pygame.draw.line(self.lienzo, color, esquinas[a], esquinas[b], 2)
 
+    def ultima_vida(self):
+        """Te queda una vida: el borde de la pantalla late en rojo, en dos pasos (sin sonido)."""
+        fuerte = int(self.reloj * 3) % 2 == 0
+        capa = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
+        for grueso, alfa in ((36, 60 if fuerte else 25), (14, 170 if fuerte else 80)):
+            pygame.draw.rect(capa, (*c.ROJO, alfa), capa.get_rect(), grueso)
+        self.lienzo.blit(capa, (0, 0))
+
     def marcador(self, p):
+        peligro = p.vidas == 1 and p.estado == "carrera"
+        if peligro:
+            self.ultima_vida()
         self.panel(pygame.Rect(16, 14, 360, 70))
         self.texto("J1", 50, 49, 36, c.AZUL)
         for i in range(c.VIDAS):
-            self.corazon(105 + i * 55, 47, 0.95, c.ROJO if p.vidas > i else c.VACIO)
+            color = c.ROJO if p.vidas > i else c.VACIO
+            if peligro and i == 0 and int(self.reloj * 6) % 2:      # el ultimo corazon parpadea
+                color = c.BLANCO
+            self.corazon(105 + i * 55, 47, 0.95, color)
         # Barra de progreso hacia la torre
         barra = pygame.Rect(c.ANCHO / 2 - 230, 32, 460, 26)
         self.panel(barra.inflate(24, 44))
