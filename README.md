@@ -29,8 +29,8 @@ En Windows: `.venv\Scripts\pip` y `.venv\Scripts\python`.
 
 | | Teclas |
 |---|---|
-| Tú | ← → cambiar de carril, ↑ saltar, ESPACIO foto (en la carrera sale borrosa) |
-| General | ENTER saltar la historia, ESC pausa, P pantalla completa |
+| Tú | ← → cambiar de carril, ↑ saltar, ESPACIO usar tu poder (sin poder, una foto borrosa) |
+| General | ENTER saltar la historia, ESC pausa, P pantalla completa, F1 ver las cajas de choque |
 
 A Alan lo maneja la computadora: esquiva, salta y tira tanques.
 
@@ -42,15 +42,48 @@ A Alan lo maneja la computadora: esquiva, salta y tira tanques.
 - Potenciadores: corazón (+1 vida), escudo, "¡desmentido!" (Alan se encoge y se confunde) y caballo (si lo agarra Alan se aleja y ataca más rápido; si se lo quitas tú, turbo).
 - En Bayóvar, cada ESPACIO es una foto: una por cada voz que conserva Alan. Si disparas mientras grita, sale movida.
 
+### Poderes
+
+Cada 8 segundos sale una fila de cajas «?». Al agarrar una gira la ruleta y te guarda un poder; lo usas con
+ESPACIO. Alan va adelante y se lleva la caja de su carril. Al que va perdiendo le tocan mejores poderes.
+
+Los tuyos son memes peruanos:
+
+| Poder | Qué hace | Audio |
+|---|---|---|
+| ¡GAAA! | Limpia la vía y frena el tanque | [Chupetín Trujillo](https://www.youtube.com/watch?v=vCZW3UF5-nU) |
+| La combi | Vas en el techo, más rápido, y nada te golpea | [Claudio Revatta](https://www.youtube.com/watch?v=I3lN1usEi80) |
+| Ponte una llanta | Le lanzas una llanta a Alan y lo mareas | [Ema](https://www.youtube.com/watch?v=qdbDtUuFE5Q) |
+| Yapeo | +1 vida, o escudo si estás completo | [sonido de Yape](https://www.youtube.com/watch?v=YYVr23H9tsk) |
+| Bebito Fiu Fiu | Alan baila y no ataca | [Tito Silva x Tefi C](https://www.youtube.com/watch?v=uKnVlPTnGIY) |
+| ¡No vayan! | Alan duda y pierde su poder | [Melcochita](https://www.youtube.com/watch?v=3hyGuubP7nk) |
+
+Los de Alan son sus propios memes:
+
+| Poder | Qué hace | Audio |
+|---|---|---|
+| Caballo viejo | Galopa: no choca y ataca más seguido | [su baile](https://www.youtube.com/watch?v=kwHERGnxc2w) |
+| La patada | Te patea un cono: sáltalo | [noticia de 2004](https://www.youtube.com/watch?v=hTe9c-2uCnM) |
+| ¡Imbéciles! | Lluvia de tanques | [«Demuéstrenlo, pues»](https://www.youtube.com/watch?v=162pnXvUMIE) |
+| La plata llega sola | Los billetes te tapan la vista | [lo cuenta Bayly](https://www.youtube.com/watch?v=QOB4ndCCsMc) |
+| Reggaetón de la Estrella | Tus flechas van al revés | [spot de 2006](https://www.youtube.com/watch?v=f01yVgKK7ec) |
+| Tren Eléctrico | Un tren a tu carril | Sintetizado |
+
+Cada audio dura menos de 5 segundos y se recorta con `herramientas/audios.py`. Son de sus autores y se usan con
+crédito, como cita en un trabajo universitario; antes de publicar el juego hay que revisar los permisos. En la patada
+solo se patea un cono: no aparece la persona agredida.
+
 ## Código
 
 | Archivo | Qué hace |
 |---|---|
 | `config.py` | Todos los números del juego (velocidad, vidas, tiempos) |
 | `partida.py` | Las reglas. No usa pygame, por eso se puede probar sola |
+| `poderes.py` | Las cajas sorpresa y lo que hace cada poder. Tampoco usa pygame |
+| `dibujo_poderes.py` | Íconos, combi, caballo, billetes y baile |
 | `dibujo.py` | Proyección en perspectiva, pista, personajes, efectos y pantallas |
 | `historia.py` | El guion de la introducción |
-| `sonidos.py` | Efectos y música generados con ondas (no hay archivos de audio) |
+| `sonidos.py` | Efectos generados con ondas, la canción y los memes de `audios/` |
 | `main.py` | Ventana, teclado y cambio de escenas |
 | `tests/` | Pruebas de las reglas y jugadores simulados para medir la dificultad |
 | `herramientas/` | Scripts para preparar las imágenes |
@@ -58,6 +91,10 @@ A Alan lo maneja la computadora: esquiva, salta y tira tanques.
 La pista se dibuja con una proyección en perspectiva: un punto a distancia `z` se escala por
 `FOCO / (FOCO + z)`, así lo que está al doble de lejos se ve a la mitad. Las curvas y subidas
 desplazan los puntos lejanos en proporción a `z²`.
+
+Los choques usan cajas 3D alineadas a los ejes (AABB), definidas en `config.py`: hay golpe si se cruzan a lo
+ancho, a lo alto y a lo hondo. El alto del salto es el mismo que se dibuja, y con F1 se ven las cajas
+proyectadas sobre la pista.
 
 ```
 .venv/bin/pip install pytest
