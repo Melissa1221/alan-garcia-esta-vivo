@@ -116,7 +116,8 @@ class Juego:
         elif self.escena == "historia":
             if k == pygame.K_ESCAPE:
                 self.escena = "titulo"
-            elif k == pygame.K_RETURN or (k == pygame.K_SPACE and self.historia.siguiente()):
+            elif k in (pygame.K_RETURN, pygame.K_KP_ENTER) or (   # ENTER salta; ESPACIO o → avanzan
+                    k in (pygame.K_SPACE, pygame.K_RIGHT) and self.historia.siguiente()):
                 self.empezar()
         elif self.escena == "pausa":
             if k in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
