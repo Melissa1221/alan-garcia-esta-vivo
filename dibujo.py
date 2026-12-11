@@ -16,9 +16,10 @@ from historia import ESCENAS, FOTOS, NOMBRES
 SPRITES = Path(__file__).parent / "arte" / "sprites"
 
 # Viaducto del Tren Electrico: concreto, balasto, durmientes y rieles
-CONCRETO, CONCRETO_OSCURO, CONCRETO_CLARO = (176, 176, 172), (120, 120, 124), (212, 212, 206)
+# Via en grises frios: separada del fondo calido por temperatura y por luz
+CONCRETO, CONCRETO_OSCURO, CONCRETO_CLARO = (200, 204, 212), (104, 110, 124), (240, 242, 246)
 FUENTES = Path(__file__).parent / "arte" / "fuentes"
-BALASTO, DURMIENTE, RIEL, BORDE = (138, 130, 120), (112, 82, 58), (215, 218, 228), (90, 90, 96)
+BALASTO, DURMIENTE, RIEL, BORDE = (118, 120, 130), (62, 58, 60), (240, 242, 250), (50, 52, 62)
 
 # Alto en pixeles de cada obstaculo en z = 0
 PIXELES_POR_PISO = 150         # alto en pantalla de una caja de alto 1, a escala 1
@@ -45,7 +46,7 @@ AVISOS = {
 
 # Color del costado y del techo de cada tren
 TRENES = {
-    "verde": ((60, 175, 60), (215, 218, 222)),
+    "verde": ((70, 125, 80), (215, 218, 222)),      # oliva: el verde de la interfaz significa "bien"
     "kitty": ((140, 185, 230), (225, 235, 248)),
     "tomas": ((40, 90, 200), (30, 30, 35)),
 }
@@ -103,6 +104,13 @@ class Imagenes:
     def __init__(self):
         self.originales = {f.stem: pygame.image.load(str(f)).convert_alpha() for f in SPRITES.glob("*.png")}
         self.originales["tren_tomas"] = pixelar(self.originales["tren_tomas"], 6)   # que combine con los voxeles
+        for nombre, img in self.originales.items():
+            if nombre.startswith("alan") or nombre == "sombra":     # el traje azul oscuro no se pierde en el fondo
+                img.fill((30, 30, 35), special_flags=pygame.BLEND_RGB_ADD)
+        castillo = self.originales["castillo"]                      # chaqueta menos naranja: naranja es Alan
+        gris = pygame.transform.grayscale(castillo)
+        gris.set_alpha(100)
+        castillo.blit(gris, (0, 0))
         self.cache = {}
 
     def get(self, nombre, alto, espejo=False):
@@ -138,7 +146,11 @@ def apagar(foto):
     gris = pygame.transform.grayscale(foto)
     gris.set_alpha(70)
     foto.blit(gris, (0, 0))
-    foto.fill((205, 205, 205), special_flags=pygame.BLEND_RGB_MULT)
+    foto.fill((150, 160, 185), special_flags=pygame.BLEND_RGB_MULT)    # mas oscura y fria
+    neblina = pygame.Surface((ancho, alto))
+    neblina.fill((95, 105, 125))
+    neblina.set_alpha(55)
+    foto.blit(neblina, (0, 0))
     return foto
 
 
@@ -400,7 +412,7 @@ class Dibujo:
         largo, grueso = 230 * e, 46 * e
         izq, arriba = x - largo / 2, y - grueso - 4 * e
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 110 * e, y - 10 * e, 220 * e, 20 * e))
-        piezas = (((240, 140, 160), 0, 26), ((170, 170, 175), 26, 12), ((250, 200, 40), 38, largo / e - 78))  # borrador, metal, cuerpo
+        piezas = (((240, 140, 160), 0, 26), ((170, 170, 175), 26, 12), (c.AMARILLO, 38, largo / e - 78))  # borrador, metal, cuerpo
         for color, desde, ancho in piezas:
             caja = pygame.Rect(izq + desde * e, arriba, ancho * e + 1, grueso)
             pygame.draw.rect(self.lienzo, color, caja)
@@ -523,7 +535,7 @@ class Dibujo:
         if p.mareo > 0:                                         # estrellitas
             for i in range(4):
                 a = self.reloj * 7 + i * math.pi / 2
-                pygame.draw.circle(self.lienzo, (255, 220, 40), (x + 60 * math.cos(a), arriba + 10 + 15 * math.sin(a)), 9)
+                pygame.draw.circle(self.lienzo, c.AMARILLO, (x + 60 * math.cos(a), arriba + 10 + 15 * math.sin(a)), 9)
         nombre = "J2 ¿ALAN?" if p.dos_jugadores else "¿ALAN?"
         self.etiqueta(nombre + (" A CABALLO" if p.galope > 0 else ""), x, arriba - 30, c.NARANJA)
         # Parece Alan, pero nadie lo ha confirmado
@@ -531,9 +543,9 @@ class Dibujo:
             return
         sube = 6 * math.sin(self.reloj * 5)
         if arriba - 85 > 200:
-            self.texto("?", x, arriba - 85 + sube, 96, (255, 220, 40))
+            self.texto("?", x, arriba - 85 + sube, 96, c.AMARILLO)
         else:                                   # muy grande: va al costado para no chocar con el marcador
-            self.texto("?", x + 125, arriba - 30 + sube, 96, (255, 220, 40))
+            self.texto("?", x + 125, arriba - 30 + sube, 96, c.AMARILLO)
         if p.mareo > 2:
             self.texto("¿?", x + 70, arriba + 10, 48, c.AZUL)
 
@@ -606,7 +618,7 @@ class Dibujo:
         for cosa in detras:
             self.cosa(cosa)
         if p.estado == "entrando":
-            self.texto("¡BAYÓVAR!", c.ANCHO / 2, 160, 96, (255, 220, 40))
+            self.texto("¡BAYÓVAR!", c.ANCHO / 2, 160, 96, c.AMARILLO)
             negro = suave((0.45 - p.entrada) / 0.45)          # fundido a negro al cruzar la puerta
             if negro > 0:
                 self.velo((0, 0, 0), int(255 * negro))
@@ -619,15 +631,15 @@ class Dibujo:
         if p.aviso_premio > 0:
             self.aviso_premio(p)
         if p.estado == "intro":
-            self.texto("¡ALCANZA A ALAN!", c.ANCHO / 2, 250, 96, (255, 220, 40))
+            self.texto("¡ALCANZA A ALAN!", c.ANCHO / 2, 250, 96, c.AMARILLO)
         if p.t < 9 and p.estado == "carrera":
             self.controles(c.ANCHO - 16, 100)
         if 0.9 < p.progreso() < 0.97 and p.estado == "carrera":
-            self.texto("¡YA CASI! ¡BAYÓVAR!", c.ANCHO / 2, 160, 64, (255, 220, 40))
+            self.texto("¡YA CASI! ¡BAYÓVAR!", c.ANCHO / 2, 160, 64, c.AMARILLO)
         if p.aviso_foto > 0 and p.estado == "carrera":
             if p.aviso_foto > 0.8:
                 self.velo((255, 255, 255), int(255 * (p.aviso_foto - 0.8) / 0.1))
-            self.texto("¡Muy lejos! Salió borrosa.", c.ANCHO / 2, 135, 48, (255, 220, 40))
+            self.texto("¡Muy lejos! Salió borrosa.", c.ANCHO / 2, 135, 48, c.AMARILLO)
             self.texto("Alcánzalo en Bayóvar", c.ANCHO / 2, 180, 36)
         if self.reloj < self.mensaje_hasta:          # el letrero baja con easing
             entra = suave((self.reloj - (self.mensaje_hasta - 1.4)) / 0.25)
@@ -641,7 +653,7 @@ class Dibujo:
         visibles = [(p.ella.caja(0), c.VERDE), (p.tigre.caja(zt), c.NARANJA)]
         for cosa in p.cosas:
             if cosa.z < 70:
-                color = (255, 220, 40) if cosa.tipo == "tren" else (c.ROJO if cosa.tipo in c.OBSTACULOS else c.AZUL)
+                color = c.AMARILLO if cosa.tipo == "tren" else (c.ROJO if cosa.tipo in c.OBSTACULOS else c.AZUL)
                 visibles.append((cosa.caja(), color))
         if p.carga > 0:                         # el tanque mientras rueda hacia ti
             total = c.CARGA_RUGIDO if p.rugiendo else c.CARGA
@@ -670,11 +682,11 @@ class Dibujo:
         self.panel(pygame.Rect(16, 14, 360, 70))
         self.texto("J1", 50, 49, 36, c.AZUL)
         for i in range(c.VIDAS):
-            self.corazon(105 + i * 55, 47, 0.95, c.ROJO if p.vidas > i else (70, 65, 80))
+            self.corazon(105 + i * 55, 47, 0.95, c.ROJO if p.vidas > i else c.VACIO)
         # Barra de progreso hacia la torre
         barra = pygame.Rect(c.ANCHO / 2 - 230, 32, 460, 26)
         self.panel(barra.inflate(24, 44))
-        pygame.draw.rect(self.lienzo, (70, 65, 80), barra, border_radius=4)
+        pygame.draw.rect(self.lienzo, c.VACIO, barra, border_radius=4)
         lleno = barra.copy()
         lleno.width = max(26, int(barra.width * p.progreso()))
         pygame.draw.rect(self.lienzo, c.VERDE, lleno, border_radius=4)
@@ -695,7 +707,7 @@ class Dibujo:
         elif p.mareo > c.MAREO:
             estado, color = "¡CONFUNDIDO!", c.AZUL
         elif p.mareo > 0:
-            estado, color = "¡MAREADO!", (255, 220, 40)
+            estado, color = "¡MAREADO!", c.AMARILLO
         elif p.puede_atacar():
             estado, color = ("Q S E: MANOTAZO" if p.dos_jugadores else "LISTO"), c.NARANJA
         else:
@@ -759,7 +771,7 @@ class Dibujo:
                                              random.uniform(0.4, 0.8), color, tam * random.uniform(0.6, 1.3), gravedad))
 
     def confeti(self, n=6):
-        colores = (c.ROJO, c.AZUL, c.NARANJA, c.VERDE, (255, 220, 40), c.BLANCO)
+        colores = (c.ROJO, c.AZUL, c.NARANJA, c.VERDE, c.AMARILLO, c.BLANCO)
         for _ in range(n):
             self.particulas.append(Particula(random.uniform(0, c.ANCHO), -20, random.uniform(-60, 60),
                                              random.uniform(100, 260), 4.0, random.choice(colores), 9, 40))
@@ -778,8 +790,8 @@ class Dibujo:
     def titulo(self, dos, record):
         self.reloj += 1 / c.FPS
         self.poner_fondo(self.fondo)
-        self.texto("ALAN GARCÍA", c.ANCHO / 2, 95, 96, (255, 220, 40))
-        self.texto("ESTÁ VIVO", c.ANCHO / 2, 195, 96, (255, 220, 40))
+        self.texto("ALAN GARCÍA", c.ANCHO / 2, 95, 96, c.AMARILLO)
+        self.texto("ESTÁ VIVO", c.ANCHO / 2, 195, 96, c.AMARILLO)
         caja = pygame.Rect(0, 0, 360, 84)
         caja.center = (c.ANCHO / 2, 600)
         self.caja(caja, c.AZUL, c.NEGRO, 5)
@@ -853,7 +865,7 @@ class Dibujo:
         pygame.draw.rect(self.lienzo, (40, 40, 50), (20, 20, c.ANCHO - 40, 520), 14, border_radius=4)
         pygame.draw.rect(self.lienzo, c.ROJO, (60, 50, 170, 50), border_radius=4)
         self.texto("EN VIVO", 145, 76, 28, c.BLANCO, borde=False)
-        pygame.draw.rect(self.lienzo, (250, 210, 40), (250, 50, c.ANCHO - 310, 50), border_radius=4)
+        pygame.draw.rect(self.lienzo, c.AMARILLO, (250, 50, c.ANCHO - 310, 50), border_radius=4)
         self.texto("ÚLTIMO MINUTO: ¿ALAN ESTÁ VIVO?", 250 + (c.ANCHO - 310) / 2, 76, 28, c.NEGRO, borde=False)
 
     def fotos(self, n_linea):
@@ -903,7 +915,7 @@ class Dibujo:
         suelo = pygame.Surface((c.ANCHO, 190), pygame.SRCALPHA)
         suelo.fill((*CONCRETO, 240))
         self.lienzo.blit(suelo, (0, c.ALTO - 190))
-        pygame.draw.rect(self.lienzo, (250, 210, 40), (0, c.ALTO - 190, c.ANCHO, 14))     # linea amarilla del anden
+        pygame.draw.rect(self.lienzo, c.AMARILLO, (0, c.ALTO - 190, c.ANCHO, 14))     # linea amarilla del anden
         for i in range(9):
             pygame.draw.line(self.lienzo, BORDE, (i * 160, c.ALTO - 176), (i * 160 - 60, c.ALTO), 3)
 
@@ -959,23 +971,23 @@ class Dibujo:
             self.globo("¡DEMUÉSTRENLO, PUES, IMBÉCILES!", 900, 200, tam=36)
             linea = "¡Te alcancé, Alan!" if p.duda > 1.6 else "Con gusto. Una foto por chismoso."
             self.parrafo(linea, 80, 615, c.ANCHO - 200, 36, c.NEGRO)
-            self.texto("¡LLEGASTE A BAYÓVAR!", c.ANCHO / 2, 70, 64, (255, 220, 40))
+            self.texto("¡LLEGASTE A BAYÓVAR!", c.ANCHO / 2, 70, 64, c.AMARILLO)
 
     def marcador_torre(self, p, arriba):
         if p.estado != "torre":
             return
         n = p.miradas_necesarias()
-        self.texto(f"TÓMALE {n} {'FOTO' if n == 1 else 'FOTOS'}", c.ANCHO / 2, 36, 36, (255, 220, 40))
+        self.texto(f"TÓMALE {n} {'FOTO' if n == 1 else 'FOTOS'}", c.ANCHO / 2, 36, 36, c.AMARILLO)
         for i in range(n):
             x = c.ANCHO / 2 + (i - (n - 1) / 2) * 90
             lleno = p.miradas > i
-            pygame.draw.ellipse(self.lienzo, c.BLANCO if lleno else (70, 65, 80), (x - 34, 66, 68, 40))
+            pygame.draw.ellipse(self.lienzo, c.BLANCO if lleno else c.VACIO, (x - 34, 66, 68, 40))
             pygame.draw.ellipse(self.lienzo, c.NEGRO, (x - 34, 66, 68, 40), 4)
             if lleno:
                 pygame.draw.circle(self.lienzo, c.AZUL, (x, 86), 13)
         # Tiempo restante
         resto = max(0.0, 1 - p.t_torre / c.TIEMPO_TORRE)
-        pygame.draw.rect(self.lienzo, (70, 65, 80), (c.ANCHO / 2 - 140, 118, 280, 10), border_radius=4)
+        pygame.draw.rect(self.lienzo, c.VACIO, (c.ANCHO / 2 - 140, 118, 280, 10), border_radius=4)
         pygame.draw.rect(self.lienzo, c.ROJO if resto < 0.35 else c.BLANCO, (c.ANCHO / 2 - 140, 118, 280 * resto, 10), border_radius=4)
         bx, by = 230, 620                       # el boton va abajo a la izquierda, sin tapar el cartel
         if p.rugido > 0:
@@ -988,7 +1000,7 @@ class Dibujo:
             pygame.draw.rect(self.lienzo, c.AZUL, caja, border_radius=4)
             self.texto("ESPACIO", bx, by + 1, 36, c.BLANCO, borde=False)
             if p.miradas == 0:
-                self.texto("¡AHORA SÍ: FOTO!", bx + 40, by - 70, 48, (255, 220, 40))
+                self.texto("¡AHORA SÍ: FOTO!", bx + 40, by - 70, 48, c.AMARILLO)
         if p.dos_jugadores:
             self.panel(pygame.Rect(c.ANCHO - 330, 150, 314, 80))
             self.texto("J2 [S] GRITA", c.ANCHO - 173, 175, 28, c.NARANJA)
@@ -1005,7 +1017,7 @@ class Dibujo:
             self.pegar_cara("alan_grita", "cara_alan", 1.0, 400 * t, 40 * t, 600 * t * t)
         else:
             if t < 0.62:
-                self.chispas(700, 450, (255, 220, 40), 50, 600, 12)
+                self.chispas(700, 450, c.AMARILLO, 50, 600, 12)
             self.sprite("bayly", 700, 705, 330)
             self.pegar_cara("bayly", "cara_bayly")
             caida = min(1.0, (t - 0.6) / 0.4)
@@ -1017,7 +1029,7 @@ class Dibujo:
         if t > 0.9:
             self.confeti(4)
             entra = suave((t - 0.9) / 0.3)
-            self.texto("¡ERA JAIME BAYLY!", c.ANCHO / 2, 40 + 50 * entra, 80, (255, 220, 40))
+            self.texto("¡ERA JAIME BAYLY!", c.ANCHO / 2, 40 + 50 * entra, 80, c.AMARILLO)
         if 1.2 < t < 2.6:
             self.globo("Tranquilo, compadre. La plata llega sola.", 700, 360, tam=28)
         self.mover_particulas(1 / c.FPS)
@@ -1033,7 +1045,7 @@ class Dibujo:
                 self.globo(frases[i], x, 705 - 260, tam=28)
         if t > 5.6:
             self.panel(pygame.Rect(140, 145, c.ANCHO - 280, 250))
-            self.texto("DEMOSTRADO, PUES.", c.ANCHO / 2, 183, 64, (255, 220, 40))
+            self.texto("DEMOSTRADO, PUES.", c.ANCHO / 2, 183, 64, c.AMARILLO)
             self.texto("Tu detector: ALAN 99 %. La verdad: una cara pegada.", c.ANCHO / 2, 234, 36)
             if p.dos_jugadores:
                 self.texto("GANA J1: lo demostró con fotos", c.ANCHO / 2, 280, 36, c.AZUL)
@@ -1070,7 +1082,7 @@ class Dibujo:
             else:
                 self.texto("Cerró la estación. El chisme sigue abierto.", c.ANCHO / 2, 70, 48, c.ROJO)
             if t > 1.4:
-                self.texto("Ahora tú eres la cuarta voz.", c.ANCHO / 2, 140, 48, (255, 220, 40))
+                self.texto("Ahora tú eres la cuarta voz.", c.ANCHO / 2, 140, 48, c.AMARILLO)
         if p.dos_jugadores and t > 1.9:
             self.texto("GANA J2: Alan", c.ANCHO / 2, 290 if p.como_perdio != "vidas" else 618, 36, c.NARANJA)
         if t > 1.9:
@@ -1097,7 +1109,7 @@ class Dibujo:
         self.texto("MÚSICA", c.ANCHO / 2, 450, 36)
         for i in range(5):                      # 5 rayitas, una por cada 20 %
             rayita = pygame.Rect(c.ANCHO / 2 - 150 + i * 62, 480, 52, 30)
-            pygame.draw.rect(self.lienzo, c.VERDE if volumen > i * 0.2 + 0.01 else (70, 65, 80), rayita, border_radius=4)
+            pygame.draw.rect(self.lienzo, c.VERDE if volumen > i * 0.2 + 0.01 else c.VACIO, rayita, border_radius=4)
         self.texto("FLECHAS: bajar o subir", c.ANCHO / 2, 545, 28)
 
     def mostrar(self, dt):

@@ -4,11 +4,13 @@ ANCHO, ALTO, FPS = 1280, 720, 60
 
 # Azul = jugador 1, naranja = tigre (jugador 2)
 BLANCO = (255, 255, 255)
-NEGRO = (25, 22, 30)
-AZUL = (40, 110, 220)
-NARANJA = (245, 120, 20)
-ROJO = (225, 45, 60)
-VERDE = (40, 170, 90)
+NEGRO = (18, 16, 24)
+AZUL = (40, 120, 240)
+NARANJA = (255, 125, 0)
+ROJO = (215, 30, 50)
+VERDE = (0, 190, 125)     # verde azulado: mas claro que el rojo, se distingue sin ver colores
+AMARILLO = (255, 215, 0)
+VACIO = (92, 88, 108)      # ranuras vacias de las barras
 
 # Camara en perspectiva
 HORIZONTE = 360        # y donde la pista se pierde a lo lejos

@@ -23,7 +23,7 @@ LETREROS = {
     "quitado": ("¡Le quitaste el caballo!", c.AZUL),
     "caballo": ("¡Alan va a caballo!", c.NARANJA),
     "susto": ("¡SALIÓ MOVIDA! Espera que se calle", c.NARANJA),
-    "tren": ("¡VIENE EL TREN! Cámbiate de carril", (255, 220, 40)),
+    "tren": ("¡VIENE EL TREN! Cámbiate de carril", c.AMARILLO),
 }
 CHISPAS = {"corazon": c.ROJO, "escudo": c.AZUL, "mentira": c.AZUL, "quitado": c.NARANJA,
            "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA}
