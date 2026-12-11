@@ -31,7 +31,7 @@ A mano: `python3 -m venv .venv`, `.venv/bin/pip install -r requirements.txt` y `
 | | Teclas |
 |---|---|
 | Tú | ← → cambiar de carril, ↑ saltar, ESPACIO usar tu poder (sin poder, una foto borrosa) |
-| General | ENTER saltar la historia, ESC pausa, P pantalla completa, F1 ver las cajas de choque |
+| General | ENTER saltar la historia, ESC pausa (ahí está qué hace cada poder), P pantalla completa, F1 ver las cajas de choque |
 
 A Alan lo maneja la computadora: esquiva, salta y tira tanques.
 
