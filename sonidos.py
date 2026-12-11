@@ -12,7 +12,7 @@ HZ = 22050
 CANCION = Path(__file__).parent / "musica" / "imbeciles.mp3"
 # Memes de los poderes (tu_gaaa.ogg, alan_plata.ogg...), recortados con herramientas/audios.py
 MEMES = Path(__file__).parent / "audios"
-CANAL_MEME = 3
+CANAL_MEME, CANAL_MEME_ALAN = 3, 4      # uno por bando: tu meme y el de Alan no se cortan
 
 
 def onda(fase, forma):
@@ -112,6 +112,7 @@ def efectos():
         "amaga": tono(300, 700, 0.35, "seno", 0.3),                       # sube: va a patear
         "patadita": juntar((0, golpe), (0, tono(140, 50, 0.2, "seno", 0.9)), (0.12, tono(500, 250, 0.15, "seno", 0.3))),
         "caja": escala((659, 784, 988, 1319), 0.05, 0.12, "cuadrada", 0.16),
+        "caja_alan": escala((330, 392, 494, 659), 0.05, 0.12, "cuadrada", 0.12),    # la de Alan, mas grave
         "poder_listo": escala((1047, 1568), 0.08, 0.2, "seno", 0.35),
         "atropella": juntar((0, golpe), (0, tono(220, 90, 0.18, "seno", 0.4))),
         "llanta_acierta": juntar((0, golpe), (0.06, tono(700, 250, 0.3, "seno", 0.4))),
@@ -167,7 +168,7 @@ class Sonidos:
         if not self.activo:
             return
         pygame.mixer.set_num_channels(24)
-        pygame.mixer.set_reserved(4)         # 3 capas de musica y el meme
+        pygame.mixer.set_reserved(5)         # 3 capas de musica y los dos memes
         self.memes = {f.stem: pygame.mixer.Sound(str(f)) for f in MEMES.glob("*.ogg")}
         crudos = efectos()
         self.efectos = {nombre: a_sonido(m) for nombre, m in crudos.items()}
@@ -193,11 +194,14 @@ class Sonidos:
         elif not sonar and self.cancion_estado == "sonando":
             pygame.mixer.music.pause()
         if sonar:
-            fondo = 0.15 if pygame.mixer.Channel(CANAL_MEME).get_busy() else 0.6     # baja para que se oiga el meme
+            fondo = 0.15 if self.suena_meme() else 0.6     # baja para que se oiga el meme
             pygame.mixer.music.set_volume(fondo * self.volumen)
             self.cancion_estado = "sonando"
         elif self.cancion_estado == "sonando":
             self.cancion_estado = "en pausa"
+
+    def suena_meme(self):
+        return any(pygame.mixer.Channel(k).get_busy() for k in (CANAL_MEME, CANAL_MEME_ALAN))
 
     def parar_cancion(self):
         if self.hay_cancion():
@@ -206,7 +210,8 @@ class Sonidos:
 
     def tocar(self, nombre, volumen=1.0):
         if self.activo and nombre in self.memes:
-            pygame.mixer.Channel(CANAL_MEME).play(self.memes[nombre])     # uno a la vez: el nuevo corta al anterior
+            canal = CANAL_MEME_ALAN if nombre.startswith("alan") else CANAL_MEME
+            pygame.mixer.Channel(canal).play(self.memes[nombre])
         elif self.activo and nombre in self.efectos:
             sonido = self.efectos[nombre]
             if nombre in self.variantes:
