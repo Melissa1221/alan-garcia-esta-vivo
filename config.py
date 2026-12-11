@@ -31,13 +31,14 @@ INVULNERABLE, FRENO = 1.0, 0.35
 MAREO = 1.2            # el tigre mareado no puede lanzarse
 
 # Los tres primeros se saltan, el poste no
-OBSTACULOS = ("cono", "carretilla", "barrera", "poste", "lapiz")
-BAJOS = ("cono", "carretilla", "barrera", "lapiz")
+OBSTACULOS = ("cono", "carretilla", "barrera", "poste", "lapiz", "pateado")
+BAJOS = ("cono", "carretilla", "barrera", "lapiz", "pateado")
 # Cajas de colision (ancho y fondo en carriles, alto en "pisos"): las bajas se saltan
 CUERPO = (0.5, 0.6, 2.0)
 ALTURA_SALTO = 1.0                 # en el aire, la caja sube a esta altura
 CAJAS = {"cono": (0.5, 0.6, 0.9), "carretilla": (0.7, 0.8, 0.8), "barrera": (0.9, 0.6, 0.85),
-         "poste": (0.3, 0.4, 2.4), "lapiz": (0.9, 0.5, 0.35), "tanque": (0.8, 0.8, 0.9)}
+         "poste": (0.3, 0.4, 2.4), "lapiz": (0.9, 0.5, 0.35), "tanque": (0.8, 0.8, 0.9),
+         "pateado": (0.5, 0.6, 0.9)}     # el cono que patea Alan con su poder
 CAJA_PREMIO = (0.9, 0.9, 1.4)      # generosa: agarrar perdona
 
 # Filas (izquierda, centro, derecha) por nivel; se sube de nivel cada tercio del
@@ -76,7 +77,19 @@ PARA_ELLA = ("corazon", "escudo", "mentira")
 PARA_TIGRE = ("caballo",)
 PREMIOS = PARA_ELLA + PARA_TIGRE
 PRIMEROS_PREMIOS = ((7.0, "corazon"), (14.0, "caballo"), (21.0, "escudo"), (28.0, "mentira"))
-CADA_PREMIO = 10.0             # despues de presentarlos todos, uno al azar cada tanto
+CADA_PREMIO = 10.0             # (sin uso: despues de presentarlos, solo salen cajas sorpresa)
+
+# Cajas sorpresa: una fila de cajas cada tanto; cada una da un poder (ver poderes.py)
+PRIMERA_CAJA, CADA_CAJA = 10.0, 8.0
+RULETA = 0.9                   # segundos que gira antes de poder usarlo
+ALAN_GUARDA = (0.6, 2.0)       # segundos que Alan se guarda el suyo
+DURA_COMBI = 3.5               # vas en combi: nada te golpea
+COMBI_CORRE = 1.3              # y avanzas mas rapido
+DURA_BAILE, DURA_BAILE_ALAN = 2.5, 3.0     # tu: flechas al reves; Alan: baila y no ataca
+DURA_BILLETES = 3.0            # billetes que tapan la vista
+VELOCIDAD_LLANTA = 45
+MAREO_LLANTA = MAREO_NOVAYAN = 2.5
+LLEGA_PATEADO = 0.9            # segundos que tarda en llegarte el cono de Alan
 AVISO_PREMIO = 2.5             # segundos que se ve la frase del potenciador
 MENTIRA = 4.0                  # segundos que Alan queda confundido
 CARGA_RUGIDO = 0.75            # la lluvia de tanques cae en los 3 carriles

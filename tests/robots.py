@@ -25,6 +25,8 @@ class RobotElla:
             if p.rugido <= 0 and (p.aviso <= 0 or p.aviso > 0.3):
                 p.voltear()
             return
+        if p.manos["tu"].lista():
+            p.voltear()                          # usa su poder apenas lo tiene
         ven = [x for x in p.cosas if 0 < x.z < p.velocidad() * 0.9]
         peligro = {k: 0.0 for k in CARRILES}
         for x in p.cosas:
@@ -33,7 +35,7 @@ class RobotElla:
         for x in ven:
             if x.tipo == "tren":
                 continue
-            if x.tipo in c.PREMIOS:
+            if x.tipo in c.PREMIOS or x.tipo == "caja":
                 peligro[x.carril] -= 3          # los potenciadores atraen
             else:
                 peligro[x.carril] += 2 if x.tipo in c.BAJOS else 6
@@ -42,7 +44,8 @@ class RobotElla:
         peligro[p.tigre.carril] += 1
         meta = min(CARRILES, key=lambda k: (peligro[k] + abs(k - yo) * 0.5))
         if meta != yo:
-            p.mover(1 if meta > yo else -1)
+            lado = 1 if meta > yo else -1
+            p.mover(-lado if p.baile > 0 else lado)     # con las flechas al reves, corrige
         yo = p.ella.carril
         pronto = [x for x in ven if x.carril == yo and x.tipo in c.BAJOS and x.z < p.velocidad() * 0.4]
         if pronto or (p.rugiendo and 0 < p.carga < 0.45):

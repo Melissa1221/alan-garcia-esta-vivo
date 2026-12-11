@@ -1,4 +1,5 @@
 import config as c
+import poderes
 from partida import Cosa, Partida
 from robots import DT, RobotElla, RobotTigre, jugar
 
@@ -355,3 +356,121 @@ def test_la_patadita_te_aleja_sin_quitar_vida_y_se_esquiva():
     p.mover(1)                              # se cambia de carril cuando levanta la pierna
     pasar(p, c.AVISO_PATADA)
     assert "patadita" not in p.eventos
+
+
+# --- Cajas sorpresa y poderes ---
+def con_poder(quien, poder, **cambios):
+    p = en_carrera(**cambios)
+    p.proxima_caja = 9999
+    p.manos[quien].poder = poder
+    return p
+
+
+def test_la_caja_gira_la_ruleta_y_luego_da_un_poder():
+    p = en_carrera()
+    p.tigre.carril = 1
+    p.tigre.x = 1.0
+    poner(p, "caja", 0)
+    pasar(p, 0.3)
+    mano = p.manos["tu"]
+    assert mano.poder and not mano.lista() and not poderes.usar(p, "tu")
+    pasar(p, c.RULETA)
+    assert mano.lista() and "poder_listo" in p.eventos
+
+
+def test_alan_agarra_la_caja_de_su_carril_y_la_usa_solo():
+    p = en_carrera()
+    p.tigre.carril, p.tigre.x = 1, 1.0
+    cosa = Cosa("caja", 1)
+    cosa.z = p.z_tigre() + 2
+    p.cosas.append(cosa)
+    pasar(p, 0.2)
+    assert p.manos["alan"].poder and cosa not in p.cosas
+    pasar(p, c.RULETA + c.ALAN_GUARDA[1] + 0.2)
+    assert p.manos["alan"].poder is None
+
+
+def test_la_combi_no_recibe_golpes_y_corre_mas():
+    p = con_poder("tu", "combi")
+    antes = p.velocidad()
+    p.voltear()
+    assert p.velocidad() > antes and "foto_borrosa" not in p.eventos
+    poner(p, "poste")
+    pasar(p, 0.5)
+    assert p.vidas == c.VIDAS and "atropella" in p.eventos
+
+
+def test_la_llanta_marea_a_alan_solo_en_su_carril():
+    for carril, acierta in ((0, True), (1, False)):
+        p = con_poder("tu", "llanta")
+        p.tigre.carril, p.tigre.x = carril, float(carril)
+        p.voltear()
+        pasar(p, 1.0)
+        assert ("llanta_acierta" in p.eventos) == acierta
+
+
+def test_el_gaaa_limpia_la_via_y_el_tanque():
+    p = con_poder("tu", "gaaa")
+    p.atacar()
+    poner(p, "poste", 0, 0.8)
+    p.voltear()
+    assert not p.cosas and p.carga == 0
+
+
+def test_el_yapeo_cura_o_da_escudo():
+    p = con_poder("tu", "yape", vidas=2)
+    p.voltear()
+    assert p.vidas == 3 and not p.escudo
+    p = con_poder("tu", "yape")
+    p.voltear()
+    assert p.vidas == c.VIDAS and p.escudo
+
+
+def test_no_vayan_le_quita_el_poder_a_alan():
+    p = con_poder("tu", "novayan")
+    p.manos["alan"].poder, p.lluvia = "tren", True
+    p.voltear()
+    assert p.manos["alan"].poder is None and not p.lluvia and not p.puede_atacar()
+
+
+def test_bebito_hace_bailar_a_alan_y_el_reggaeton_voltea_tus_flechas():
+    p = con_poder("tu", "bebito")
+    p.voltear()
+    assert not p.puede_atacar()
+    pasar(p, c.DURA_BAILE_ALAN + 0.1)
+    assert p.puede_atacar()
+    p = con_poder("alan", "reggaeton")
+    poderes.usar(p, "alan")
+    p.mover(1)
+    assert p.ella.carril == -1
+
+
+def test_el_tren_de_alan_va_a_tu_carril():
+    p = con_poder("alan", "tren")
+    p.ella.carril = -1
+    assert poderes.usar(p, "alan")
+    assert [x.carril for x in p.cosas if x.tipo == "tren"] == [-1]
+
+
+def test_el_cono_que_patea_alan_se_puede_saltar_o_esquivar():
+    for accion in ("nada", "saltar", "mover"):
+        p = con_poder("alan", "patada")
+        poderes.usar(p, "alan")
+        pasar(p, c.LLEGA_PATEADO - 0.25)
+        if accion == "saltar":
+            p.saltar()
+        elif accion == "mover":
+            p.mover(1)
+        pasar(p, 0.6)
+        assert p.vidas == c.VIDAS - (accion == "nada"), accion
+
+
+def test_cada_poder_tiene_su_aviso_en_pantalla():
+    import dibujo_poderes
+    import sonidos
+    p = en_carrera()
+    for quien in (poderes.TU, poderes.ALAN):
+        for poder in poderes.pesos(p, quien):
+            assert f"{quien}_{poder}" in dibujo_poderes.AVISOS_PODER and poder in dibujo_poderes.RULETAS[quien]
+            clave = f"{quien}_{poder}"
+            assert (sonidos.MEMES / f"{clave}.ogg").exists() or clave in sonidos.efectos(), clave

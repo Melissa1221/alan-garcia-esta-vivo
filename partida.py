@@ -3,6 +3,7 @@
 import random
 
 import config as c
+import poderes
 
 CARRILES = (-1, 0, 1)
 
@@ -29,6 +30,7 @@ class Cosa:
         self.paso_ella = self.paso_tigre = False
         self.pito = False               # el tren pita otra vez cuando ya esta cerca
         self.pintura = pintura          # solo los trenes
+        self.rapidez = None             # propia (el cono que patea Alan); si no, avanza con la pista
 
     def caja(self):
         if self.tipo == "tren":                 # z es su frente: la caja va del frente a la cola
@@ -78,7 +80,7 @@ class Corredor:
 
 class Partida:
     RELOJES = ("invulnerable", "freno", "recarga", "mareo", "golpe_visible", "aviso_foto", "buffer_salto", "aviso_premio", "galope", "turbo",
-               "patada", "empujon", "sin_patada")
+               "patada", "empujon", "sin_patada", "combi", "baile", "baile_alan", "billetes")
 
     def __init__(self, dos_jugadores=False, semilla=None):
         self.azar = random.Random(semilla)
@@ -115,6 +117,9 @@ class Partida:
         self.primer_tren = True         # el primero siempre es el tren Tomas
         self.hitstop = 0.0
         self.levanta_pierna = False     # Alan avisa que va a patear
+        self.manos = {poderes.TU: poderes.Mano(), poderes.ALAN: poderes.Mano()}   # poder guardado de cada uno
+        self.llantas = []
+        self.proxima_caja = c.PRIMERA_CAJA
         self.golpes_por_tramo = [0] * 10   # golpes por decimo del camino, para la pantalla final
         self.ia_espera = 0.0
 
@@ -122,6 +127,8 @@ class Partida:
         return min(1.0, self.recorrido / c.META)
 
     def mover(self, lado):
+        if self.baile > 0:                      # el reggaeton de Alan te voltea las flechas
+            lado = -lado
         if self.estado == "carrera" and self.ella.mover(lado):
             self.eventos.append("carril")
 
@@ -135,6 +142,8 @@ class Partida:
 
     def voltear(self):
         """ESPACIO toma una foto. En la carrera sale borrosa; en Bayovar cada una cuenta."""
+        if poderes.usar(self, poderes.TU):      # ESPACIO usa tu poder si tienes uno listo
+            return
         if self.estado == "carrera":
             self.aviso_foto = 0.9
             self.eventos.append("foto_borrosa")
@@ -165,7 +174,7 @@ class Partida:
 
     def puede_atacar(self):
         return (self.estado == "carrera" and self.t >= c.SIN_ZARPAZOS and self.recarga <= 0
-                and self.carga <= 0 and self.mareo <= 0 and self.tigre.salto <= 0)
+                and self.carga <= 0 and self.mareo <= 0 and self.baile_alan <= 0 and self.tigre.salto <= 0)
 
     def miradas_necesarias(self):
         """Hay que mirar una vez por cada voz que el tigre conserva."""
@@ -198,6 +207,8 @@ class Partida:
         v = min(c.VELOCIDAD_MAX, c.VELOCIDAD + c.ACELERA * self.t)
         if self.turbo > 0:
             v *= c.TURBO_VELOCIDAD
+        if self.combi > 0:
+            return v * c.COMBI_CORRE
         return v * 0.45 if self.freno > 0 else v
 
     def actualizar(self, dt):
@@ -231,7 +242,7 @@ class Partida:
         if self.buffer_salto > 0 and self.ella.saltar():
             self.buffer_salto = 0.0
             self.eventos.append("salto")
-        if not self.dos_jugadores:
+        if not self.dos_jugadores and self.baile_alan <= 0:       # bailando no decide nada
             self._tigre_automatico(dt)
         if self.estado in ("intro", "carrera"):
             self._aparecer()
@@ -239,6 +250,7 @@ class Partida:
             self._avanzar(dt)
             self._gritar()
             self._lapices()
+            poderes.actualizar(self, dt)
         if self.estado == "carrera" and self.recorrido >= c.META:
             self._llegar_a_la_torre()
         if self.estado == "carrera":
@@ -248,13 +260,18 @@ class Partida:
     def _aparecer(self):
         if self.t < self.proxima_fila or self.progreso() >= c.SIN_FILAS:
             return
+        if self.t >= self.proxima_caja:         # una fila de cajas sorpresa en vez de obstaculos
+            self.proxima_caja = self.t + c.CADA_CAJA
+            self.proxima_fila = self.t + c.CADA_FILA_MIN
+            self.cosas += [Cosa("caja", k) for k in CARRILES if k not in self.carriles_con_tren()]
+            return
         nivel = min(2, int(self.progreso() * 3))
         fila = self.azar.choice([f for f in c.FILAS[nivel] if f != self.ultima_fila])
         self.ultima_fila = fila
         fila = self._con_salida(fila, self.carriles_con_tren())
         self.cosas += [Cosa(tipo, k) for k, tipo in zip(CARRILES, fila) if tipo]
         libres = [k for k, tipo in zip(CARRILES, fila) if tipo is None]
-        if self.t >= self.proximo_premio and libres:
+        if self.premios and self.t >= self.proximo_premio and libres:
             self._poner_premio(libres)
         # Dificultad dinamica: con pocas vidas, las filas vienen mas separadas
         alivio = 0.15 * max(0, 3 - self.vidas)
@@ -275,10 +292,14 @@ class Partida:
         if self.progreso() < c.TREN_DESDE or self.progreso() >= c.SIN_FILAS or self.t < self.proximo_tren:
             return
         self.proximo_tren = self.t + self.azar.uniform(*c.CADA_TREN)
-        carril = self.azar.choice(CARRILES)
+        if self._mandar_tren(self.azar.choice(CARRILES)):
+            self.eventos.append("tren")          # el que manda Alan ya trae su propio aviso
+
+    def _mandar_tren(self, carril):
+        """Un tren por ese carril. False si taparia la ultima salida."""
         trenes = self.carriles_con_tren() | {carril}
-        if len(trenes) >= len(CARRILES):
-            return
+        if len(trenes) >= len(CARRILES) or carril in self.carriles_con_tren():
+            return False
         # Las filas que ya vienen tambien deben dejar salida
         for z in {round(x.z, 2) for x in self.cosas if x.tipo in c.OBSTACULOS and x.tipo != "tren"}:
             fila = [next((x for x in self.cosas if x.carril == k and round(x.z, 2) == z and x.tipo != "tren"), None)
@@ -290,16 +311,20 @@ class Partida:
         pintura = "tomas" if self.primer_tren else self.azar.choice(c.PINTURAS)
         self.primer_tren = False
         self.cosas.append(Cosa("tren", carril, pintura))
-        self.eventos.append("tren")
+        return True
+
+    def poner_pateado(self):
+        """Cono que Alan patea hacia atras: rueda por tu carril, mas lento que la pista para que lo veas."""
+        cono = Cosa("pateado", self.ella.carril)
+        cono.z, cono.paso_tigre = self.z_tigre(), True
+        cono.rapidez = cono.z / c.LLEGA_PATEADO
+        self.cosas.append(cono)
 
     def _poner_premio(self, libres):
-        """Primero en el orden de PRIMEROS_PREMIOS; despues al azar."""
+        """En el orden de PRIMEROS_PREMIOS; despues solo quedan las cajas sorpresa."""
+        self.cosas.append(Cosa(self.premios.pop(0)[1], self.azar.choice(libres)))
         if self.premios:
-            tipo = self.premios.pop(0)[1]
-        else:           # con pocas vidas, el corazon pesa doble
-            tipo = self.azar.choice(c.PREMIOS + ("corazon",) if self.vidas < 3 else c.PREMIOS)
-        self.cosas.append(Cosa(tipo, self.azar.choice(libres)))
-        self.proximo_premio = self.premios[0][0] if self.premios else self.t + c.CADA_PREMIO
+            self.proximo_premio = self.premios[0][0]
 
     def _gritar(self):
         """Cada chismoso hace crecer a Alan; el cobrador ademas llama un tren y el vecino le pasa la lluvia de tanques."""
@@ -347,10 +372,10 @@ class Partida:
             if cosa.tipo == "tren":
                 self._avanzar_tren(cosa, dt)
                 continue
-            cosa.z -= paso
+            cosa.z -= cosa.rapidez * dt if cosa.rapidez else paso
             if cosa.z <= 0 and not cosa.paso_ella:
                 cosa.paso_ella = True
-                if cosa.tipo in c.PREMIOS:
+                if cosa.tipo in c.PREMIOS + ("caja",):
                     if self.ella.toca(cosa):
                         self.cosas.remove(cosa)
                         self._agarrar(cosa.tipo)
@@ -383,6 +408,8 @@ class Partida:
             self.cosas.remove(tren)
 
     def _agarrar(self, tipo):
+        if tipo == "caja":
+            return poderes.agarrar_caja(self, poderes.TU)
         self.hitstop = c.HITSTOP
         if tipo == "corazon":
             self.vidas = min(c.VIDAS, self.vidas + 1)
@@ -407,13 +434,18 @@ class Partida:
             self.cosas.remove(cosa)
             self._avisar("caballo")
             self.eventos.append("caballo")
-        elif cosa.tipo in c.OBSTACULOS and self.tigre.toca(cosa) and self.mareo <= 0:
+        elif cosa.tipo == "caja" and self.tigre.toca(cosa):
+            self.cosas.remove(cosa)
+            poderes.agarrar_caja(self, poderes.ALAN)
+        elif cosa.tipo in c.OBSTACULOS and self.galope <= 0 and self.tigre.toca(cosa) and self.mareo <= 0:
             self.mareo, self.carga = c.MAREO, 0.0
             self.eventos.append("tigre_choque")
 
     def _llegar_a_la_torre(self):
         self.cosas.clear()
+        self.llantas.clear()
         self.carga = self.mareo = self.recarga = 0.0
+        self.combi = self.baile = self.baile_alan = self.billetes = 0.0
         self.ella.carril, self.tigre.carril = 0, 1     # el tigre se abre para no taparla
         self.ella.salto = self.tigre.salto = 0.0
         self.estado, self.entrada = "entrando", c.DURA_ENTRADA
@@ -438,6 +470,9 @@ class Partida:
             self._perder("tiempo")
 
     def _golpear(self, como):
+        if self.combi > 0:                     # en combi te llevas todo por delante
+            self.eventos.append("atropella")
+            return False
         if self.invulnerable > 0:
             return False
         self.invulnerable, self.hitstop = c.INVULNERABLE, c.HITSTOP
