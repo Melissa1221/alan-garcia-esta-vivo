@@ -17,6 +17,7 @@ SPRITES = Path(__file__).parent / "arte" / "sprites"
 
 # Viaducto del Tren Electrico: concreto, balasto, durmientes y rieles
 CONCRETO, CONCRETO_OSCURO, CONCRETO_CLARO = (176, 176, 172), (120, 120, 124), (212, 212, 206)
+FUENTES = Path(__file__).parent / "arte" / "fuentes"
 BALASTO, DURMIENTE, RIEL, BORDE = (138, 130, 120), (112, 82, 58), (215, 218, 228), (90, 90, 96)
 
 # Alto en pixeles de cada obstaculo en z = 0
@@ -149,8 +150,11 @@ class Dibujo:
         self.lienzo = pygame.Surface((c.ANCHO, c.ALTO))
         self.img = Imagenes()
         self.fondo = apagar(self.img.cubrir("fondo"))
-        nombre = pygame.font.match_font("arialroundedmtbold,arialrounded,verdana,arial")
-        self.fuentes = {t: pygame.font.Font(nombre, t) for t in (22, 28, 36, 48, 64, 80, 96, 130)}
+        # Titulos en Bungee (letras de cartel, cuadradas como los voxeles); lo chico en Atkinson
+        # Hyperlegible, hecha para leerse de lejos. Las dos vienen en arte/fuentes con su licencia.
+        titulos, textos = FUENTES / "Bungee-Regular.ttf", FUENTES / "AtkinsonHyperlegible-Bold.ttf"
+        self.fuentes = {t: pygame.font.Font(titulos, int(t * 0.8)) if t >= 48 else pygame.font.Font(textos, t + 2)
+                        for t in (22, 28, 36, 48, 64, 80, 96, 130)}
         self.temblor = self.avance = self.reloj = 0.0
         self.mensaje, self.mensaje_hasta, self.color_mensaje = "", 0.0, c.BLANCO
         self.particulas = []
@@ -163,6 +167,8 @@ class Dibujo:
         if borde:
             sombra = fuente.render(texto, True, c.NEGRO)
             g = max(2, tam // 14)
+            if tam >= 48:                       # sombra dura hacia abajo, como cartel pintado
+                self.lienzo.blit(sombra, sombra.get_rect(center=(x + g, y + 2 * g + 2)))
             for dx, dy in ((-g, 0), (g, 0), (0, -g), (0, g), (-g, -g), (g, g), (-g, g), (g, -g)):
                 self.lienzo.blit(sombra, sombra.get_rect(center=(x + dx, y + dy)))
         imagen = fuente.render(texto, True, color)
@@ -182,7 +188,13 @@ class Dibujo:
         for i, fila in enumerate(filas):
             self.lienzo.blit(fuente.render(fila, True, color), (x, y + i * (tam + 8)))
 
-    def panel(self, rect, color=(20, 18, 30), alfa=190, radio=18):
+    def caja(self, rect, relleno, borde=c.NEGRO, grueso=4):
+        """Caja de esquinas rectas con sombra dura abajo a la derecha (estilo cartel, no pildora)."""
+        pygame.draw.rect(self.lienzo, c.NEGRO, rect.move(5, 5), border_radius=3)
+        pygame.draw.rect(self.lienzo, relleno, rect, border_radius=3)
+        pygame.draw.rect(self.lienzo, borde, rect, grueso, border_radius=3)
+
+    def panel(self, rect, color=(20, 18, 30), alfa=190, radio=4):
         capa = pygame.Surface(rect.size, pygame.SRCALPHA)
         pygame.draw.rect(capa, (*color, alfa), capa.get_rect(), border_radius=radio)
         self.lienzo.blit(capa, rect.topleft)
@@ -220,16 +232,16 @@ class Dibujo:
     def tecla(self, letra, x, y, color=c.NEGRO):
         caja = pygame.Rect(0, 0, 58 if len(letra) < 3 else 160, 58)
         caja.center = (x, y)
-        pygame.draw.rect(self.lienzo, c.BLANCO, caja.inflate(6, 6), border_radius=12)
-        pygame.draw.rect(self.lienzo, color, caja, border_radius=10)
+        pygame.draw.rect(self.lienzo, c.BLANCO, caja.inflate(6, 6), border_radius=4)
+        pygame.draw.rect(self.lienzo, color, caja, border_radius=4)
         self.texto(letra, x, y + 1, 28, c.BLANCO, borde=False)
 
     def flecha(self, direccion, x, y, color=c.AZUL):
         """Tecla de flecha dibujada: un triangulo blanco dentro de la tecla."""
         caja = pygame.Rect(0, 0, 58, 58)
         caja.center = (x, y)
-        pygame.draw.rect(self.lienzo, c.BLANCO, caja.inflate(6, 6), border_radius=12)
-        pygame.draw.rect(self.lienzo, color, caja, border_radius=10)
+        pygame.draw.rect(self.lienzo, c.BLANCO, caja.inflate(6, 6), border_radius=4)
+        pygame.draw.rect(self.lienzo, color, caja, border_radius=4)
         punta = {"izq": [(-14, 0), (10, -14), (10, 14)],
                  "der": [(14, 0), (-10, -14), (-10, 14)],
                  "arriba": [(0, -14), (-14, 10), (14, 10)]}[direccion]
@@ -249,8 +261,9 @@ class Dibujo:
         ancho = self.fuentes[28].size(texto)[0] + 26
         caja = pygame.Rect(0, 0, ancho, 38)
         caja.center = (x, y)
-        pygame.draw.rect(self.lienzo, color, caja, border_radius=12)
-        pygame.draw.polygon(self.lienzo, color, [(x - 9, y + 17), (x + 9, y + 17), (x, y + 30)])
+        pygame.draw.polygon(self.lienzo, c.NEGRO, [(x - 11, y + 17), (x + 11, y + 17), (x, y + 33)])
+        self.caja(caja, color, c.NEGRO, 3)
+        pygame.draw.polygon(self.lienzo, color, [(x - 8, y + 16), (x + 8, y + 16), (x, y + 29)])
         self.texto(texto, x, y + 1, 28, c.BLANCO, borde=False)
 
     def quien(self):
@@ -402,13 +415,14 @@ class Dibujo:
 
     def premio(self, tipo, x, y, e, etiqueta=True):
         color, corto = PREMIO[tipo]
-        flota = 12 * math.sin(self.reloj * 5) * e
-        cy, r = y - 95 * e + flota, 52 * e
-        brillo = pygame.Surface((int(r * 5), int(r * 5)), pygame.SRCALPHA)
-        pygame.draw.circle(brillo, (*color, 70), (r * 2.5, r * 2.5), r * (2.0 + 0.2 * math.sin(self.reloj * 8)))
-        self.lienzo.blit(brillo, (x - r * 2.5, cy - r * 2.5))
-        pygame.draw.circle(self.lienzo, c.BLANCO, (x, cy), r)
-        pygame.draw.circle(self.lienzo, color, (x, cy), r, max(2, int(7 * e)))
+        paso = int(self.reloj * 6) % 4                      # animacion en pasos, como sprite
+        cy, r = y - 95 * e - (0, 6, 10, 6)[paso] * e, 50 * e
+        ficha = pygame.Rect(0, 0, 2 * r, 2 * r)
+        ficha.center = (x, cy)
+        self.caja(ficha, c.BLANCO, color, max(2, int(7 * e)))
+        lado = max(3, int(9 * e))                           # destello: un pixel por esquina, uno a la vez
+        esquina = ((ficha.left, ficha.top), (ficha.right, ficha.top), (ficha.right, ficha.bottom), (ficha.left, ficha.bottom))[paso]
+        pygame.draw.rect(self.lienzo, (255, 240, 120), (esquina[0] - lado / 2, esquina[1] - lado / 2, lado, lado))
         self.icono(tipo, x, cy, e)
         if etiqueta and e > 0.3:
             self.etiqueta_simple(corto, x, y - 20 * e, color, 22 if e < 0.7 else 28)
@@ -437,8 +451,7 @@ class Dibujo:
         ancho = self.fuentes[tam].size(texto)[0] + 20
         caja = pygame.Rect(0, 0, ancho, tam + 12)
         caja.center = (x, y)
-        pygame.draw.rect(self.lienzo, color, caja, border_radius=10)
-        pygame.draw.rect(self.lienzo, c.BLANCO, caja, 2, border_radius=10)
+        self.caja(caja, color, c.NEGRO, 3)
         self.texto(texto, x, y + 1, tam, c.BLANCO, borde=False)
 
     def ella(self, p, x, y):
@@ -470,10 +483,14 @@ class Dibujo:
             img.fill((255, 255, 255, 0), special_flags=pygame.BLEND_RGBA_MAX)
         self.lienzo.blit(img, rect)
         if p.escudo:
-            burbuja = pygame.Surface((300, 300), pygame.SRCALPHA)
-            pygame.draw.circle(burbuja, (*c.AZUL, 60), (150, 150), 140)
-            pygame.draw.circle(burbuja, (*c.AZUL, 200), (150, 150), 140, 6)
-            self.lienzo.blit(burbuja, (x - 150, rect.centery - 150))
+            giro = int(self.reloj * 8) % 8                  # ocho tramos; se apagan dos, en pasos
+            for i in range(8):
+                if (i - giro) % 8 < 2:
+                    continue
+                a0, a1 = i * math.pi / 4, (i + 0.7) * math.pi / 4
+                puntos = [(x + 140 * math.cos(a), rect.centery + 140 * math.sin(a)) for a in (a0, (a0 + a1) / 2, a1)]
+                pygame.draw.lines(self.lienzo, c.NEGRO, False, puntos, 11)
+                pygame.draw.lines(self.lienzo, c.AZUL, False, puntos, 6)
         return rect.top
 
     def entrar(self, p, x, y):
@@ -657,10 +674,10 @@ class Dibujo:
         # Barra de progreso hacia la torre
         barra = pygame.Rect(c.ANCHO / 2 - 230, 32, 460, 26)
         self.panel(barra.inflate(24, 44))
-        pygame.draw.rect(self.lienzo, (70, 65, 80), barra, border_radius=13)
+        pygame.draw.rect(self.lienzo, (70, 65, 80), barra, border_radius=4)
         lleno = barra.copy()
         lleno.width = max(26, int(barra.width * p.progreso()))
-        pygame.draw.rect(self.lienzo, c.VERDE, lleno, border_radius=13)
+        pygame.draw.rect(self.lienzo, c.VERDE, lleno, border_radius=4)
         self.texto("BAYÓVAR", barra.right - 20, barra.bottom + 16, 22)
         for i, g in enumerate(c.GRITOS):               # marcas de los gritos
             gx = barra.x + barra.width * g
@@ -693,8 +710,7 @@ class Dibujo:
         color, frase = AVISOS[p.ultimo_premio]
         caja = pygame.Rect(0, 0, 820, 56)
         caja.center = (c.ANCHO / 2, 128)
-        pygame.draw.rect(self.lienzo, color, caja, border_radius=18)
-        pygame.draw.rect(self.lienzo, c.BLANCO, caja, 4, border_radius=18)
+        self.caja(caja, color)
         self.texto(frase, c.ANCHO / 2, 129, 28)
 
     def gritando(self, p):
@@ -725,8 +741,8 @@ class Dibujo:
         globo = pygame.Rect(0, 0, self.fuentes[28].size(frase)[0] + 40, 70)
         globo.midbottom = (x - lado * 60, arriba + 10)
         globo.clamp_ip(self.lienzo.get_rect())
-        pygame.draw.rect(self.lienzo, c.BLANCO, globo, border_radius=24)
-        pygame.draw.rect(self.lienzo, c.NEGRO, globo, 4, border_radius=24)
+        pygame.draw.rect(self.lienzo, c.BLANCO, globo, border_radius=4)
+        pygame.draw.rect(self.lienzo, c.NEGRO, globo, 4, border_radius=4)
         self.texto(frase, globo.centerx, globo.centery, 28, c.NEGRO, borde=False)
         if quien == "castillo":
             self.texto("¡CASTILLO TE TIRA LÁPICES! ¡SALTA!", c.ANCHO / 2, 135, 48, c.NARANJA)
@@ -766,9 +782,8 @@ class Dibujo:
         self.texto("ESTÁ VIVO", c.ANCHO / 2, 195, 96, (255, 220, 40))
         caja = pygame.Rect(0, 0, 360, 84)
         caja.center = (c.ANCHO / 2, 600)
-        pygame.draw.rect(self.lienzo, c.AZUL, caja, border_radius=20)
-        pygame.draw.rect(self.lienzo, c.BLANCO, caja, 4, border_radius=20)
-        self.texto("JUGAR", c.ANCHO / 2, 601, 36, c.BLANCO, borde=False)
+        self.caja(caja, c.AZUL, c.NEGRO, 5)
+        self.texto("JUGAR", c.ANCHO / 2, 603, 48, c.BLANCO, borde=False)
         if int(self.reloj * 2) % 2:
             self.texto("CLIC o ESPACIO: empezar", c.ANCHO / 2, 680, 28)
         if record:
@@ -782,7 +797,7 @@ class Dibujo:
             caja = pygame.Rect(0, 0, 330, 440)
             caja.center = (x, 400)
             self.panel(caja, c.AZUL if marcado else (20, 18, 30), 230 if marcado else 150, 26)
-            pygame.draw.rect(self.lienzo, c.BLANCO, caja, 5 if marcado else 2, border_radius=26)
+            pygame.draw.rect(self.lienzo, c.BLANCO, caja, 5 if marcado else 2, border_radius=4)
             self.sprite(figura, x, 540, 330)
             self.texto(quien.upper(), x, 580, 48)
         self.texto("CLIC en uno, o FLECHAS y ESPACIO", c.ANCHO / 2, 680, 28)
@@ -817,8 +832,7 @@ class Dibujo:
                 for i, t in enumerate("ADWQSE"):
                     self.tecla(t, 760 + i * 66, 200, c.NARANJA)
         caja = pygame.Rect(40, 560, c.ANCHO - 80, 145)
-        pygame.draw.rect(self.lienzo, (250, 248, 240), caja, border_radius=22)
-        pygame.draw.rect(self.lienzo, c.NEGRO, caja, 5, border_radius=22)
+        self.caja(caja, (250, 248, 240), c.NEGRO, 5)
         texto = escena["lineas"][n_linea][1]
         if texto.startswith("Jugador 2") and not dos:
             texto = "A Alan lo maneja la computadora. ¡Alcánzalo antes de Bayóvar!"
@@ -826,7 +840,7 @@ class Dibujo:
             nombre = NOMBRES[quien_habla]
             ancho = self.fuentes[28].size(nombre)[0] + 34
             etiqueta = pygame.Rect(70, 538, ancho, 44)
-            pygame.draw.rect(self.lienzo, COLOR_NOMBRE[quien_habla], etiqueta, border_radius=14)
+            pygame.draw.rect(self.lienzo, COLOR_NOMBRE[quien_habla], etiqueta, border_radius=4)
             self.texto(nombre, etiqueta.centerx, etiqueta.centery + 1, 28, c.BLANCO, borde=False)
         self.parrafo(texto[:letras], 80, 598, c.ANCHO - 230, 36, c.NEGRO)
         if letras >= len(texto) and int(self.reloj * 3) % 2:
@@ -836,10 +850,10 @@ class Dibujo:
     def tele(self):
         """Marco de noticiero: oscurece el fondo y pone el cintillo EN VIVO."""
         self.velo((15, 15, 35), 170)
-        pygame.draw.rect(self.lienzo, (40, 40, 50), (20, 20, c.ANCHO - 40, 520), 14, border_radius=26)
-        pygame.draw.rect(self.lienzo, c.ROJO, (60, 50, 170, 50), border_radius=8)
+        pygame.draw.rect(self.lienzo, (40, 40, 50), (20, 20, c.ANCHO - 40, 520), 14, border_radius=4)
+        pygame.draw.rect(self.lienzo, c.ROJO, (60, 50, 170, 50), border_radius=4)
         self.texto("EN VIVO", 145, 76, 28, c.BLANCO, borde=False)
-        pygame.draw.rect(self.lienzo, (250, 210, 40), (250, 50, c.ANCHO - 310, 50), border_radius=8)
+        pygame.draw.rect(self.lienzo, (250, 210, 40), (250, 50, c.ANCHO - 310, 50), border_radius=4)
         self.texto("ÚLTIMO MINUTO: ¿ALAN ESTÁ VIVO?", 250 + (c.ANCHO - 310) / 2, 76, 28, c.NEGRO, borde=False)
 
     def fotos(self, n_linea):
@@ -875,9 +889,9 @@ class Dibujo:
         ancho = self.fuentes[tam].size(texto)[0] + 34
         caja = pygame.Rect(0, 0, ancho, tam + 30)
         caja.midbottom = (max(ancho / 2 + 8, min(c.ANCHO - ancho / 2 - 8, x)), y)
-        pygame.draw.rect(self.lienzo, c.BLANCO, caja, border_radius=20)
-        pygame.draw.rect(self.lienzo, c.NEGRO, caja, 4, border_radius=20)
-        pygame.draw.polygon(self.lienzo, c.BLANCO, [(x - 10, caja.bottom - 3), (x + 10, caja.bottom - 3), (x, caja.bottom + 16)])
+        pygame.draw.polygon(self.lienzo, c.NEGRO, [(x - 13, caja.bottom - 2), (x + 13, caja.bottom - 2), (x, caja.bottom + 20)])
+        self.caja(caja, c.BLANCO)
+        pygame.draw.polygon(self.lienzo, c.BLANCO, [(x - 9, caja.bottom - 4), (x + 9, caja.bottom - 4), (x, caja.bottom + 13)])
         self.texto(texto, caja.centerx, caja.centery, tam, c.NEGRO, borde=False)
         if tachado:
             pygame.draw.line(self.lienzo, c.ROJO, (caja.left + 10, caja.centery), (caja.right - 10, caja.centery), 6)
@@ -912,9 +926,7 @@ class Dibujo:
         temblor = 0
         if p.aviso > 0:
             alto *= 1.06
-            brillo = pygame.Surface((alto * 1.4, alto * 1.4), pygame.SRCALPHA)
-            pygame.draw.circle(brillo, (*c.NARANJA, 90), (alto * 0.7, alto * 0.7), alto * 0.62)
-            self.lienzo.blit(brillo, (930 - alto * 0.7, 700 - alto * 1.1))
+            temblor = (-4, 4)[int(self.reloj * 20) % 2]
         if p.rugido > 0:
             alto *= 1.15
             temblor = 8 * math.sin(self.reloj * 60)
@@ -939,10 +951,10 @@ class Dibujo:
             if p.duda > c.DURA_DUDA - 0.4:                # fundido desde negro
                 self.velo((0, 0, 0), int(255 * (p.duda - (c.DURA_DUDA - 0.4)) / 0.4))
             caja = pygame.Rect(40, 575, c.ANCHO - 80, 120)
-            pygame.draw.rect(self.lienzo, (250, 248, 240), caja, border_radius=22)
-            pygame.draw.rect(self.lienzo, c.NEGRO, caja, 5, border_radius=22)
+            pygame.draw.rect(self.lienzo, (250, 248, 240), caja, border_radius=4)
+            pygame.draw.rect(self.lienzo, c.NEGRO, caja, 5, border_radius=4)
             etiqueta = pygame.Rect(70, 553, 80, 44)
-            pygame.draw.rect(self.lienzo, c.AZUL, etiqueta, border_radius=14)
+            pygame.draw.rect(self.lienzo, c.AZUL, etiqueta, border_radius=4)
             self.texto("TÚ", etiqueta.centerx, etiqueta.centery + 1, 28, c.BLANCO, borde=False)
             self.globo("¡DEMUÉSTRENLO, PUES, IMBÉCILES!", 900, 200, tam=36)
             linea = "¡Te alcancé, Alan!" if p.duda > 1.6 else "Con gusto. Una foto por chismoso."
@@ -963,8 +975,8 @@ class Dibujo:
                 pygame.draw.circle(self.lienzo, c.AZUL, (x, 86), 13)
         # Tiempo restante
         resto = max(0.0, 1 - p.t_torre / c.TIEMPO_TORRE)
-        pygame.draw.rect(self.lienzo, (70, 65, 80), (c.ANCHO / 2 - 140, 118, 280, 10), border_radius=5)
-        pygame.draw.rect(self.lienzo, c.ROJO if resto < 0.35 else c.BLANCO, (c.ANCHO / 2 - 140, 118, 280 * resto, 10), border_radius=5)
+        pygame.draw.rect(self.lienzo, (70, 65, 80), (c.ANCHO / 2 - 140, 118, 280, 10), border_radius=4)
+        pygame.draw.rect(self.lienzo, c.ROJO if resto < 0.35 else c.BLANCO, (c.ANCHO / 2 - 140, 118, 280 * resto, 10), border_radius=4)
         bx, by = 230, 620                       # el boton va abajo a la izquierda, sin tapar el cartel
         if p.rugido > 0:
             self.texto("¡ESPERA! Saldría movida", bx + 60, by, 48, c.ROJO)
@@ -972,8 +984,8 @@ class Dibujo:
             latido = 1 + 0.08 * math.sin(self.reloj * 10)
             caja = pygame.Rect(0, 0, 230 * latido, 64 * latido)
             caja.center = (bx, by)
-            pygame.draw.rect(self.lienzo, c.BLANCO, caja.inflate(8, 8), border_radius=14)
-            pygame.draw.rect(self.lienzo, c.AZUL, caja, border_radius=12)
+            pygame.draw.rect(self.lienzo, c.BLANCO, caja.inflate(8, 8), border_radius=4)
+            pygame.draw.rect(self.lienzo, c.AZUL, caja, border_radius=4)
             self.texto("ESPACIO", bx, by + 1, 36, c.BLANCO, borde=False)
             if p.miradas == 0:
                 self.texto("¡AHORA SÍ: FOTO!", bx + 40, by - 70, 48, (255, 220, 40))
@@ -1073,8 +1085,8 @@ class Dibujo:
             caja = pygame.Rect(0, 0, 42, 42)
             caja.center = (c.ANCHO / 2 + (i - 4.5) * 50, y)
             color = c.ROJO if golpes else (c.VERDE if i < llego * 10 else (90, 85, 95))
-            pygame.draw.rect(self.lienzo, color, caja, border_radius=8)
-            pygame.draw.rect(self.lienzo, c.BLANCO, caja, 3, border_radius=8)
+            pygame.draw.rect(self.lienzo, color, caja, border_radius=4)
+            pygame.draw.rect(self.lienzo, c.BLANCO, caja, 3, border_radius=4)
         self.texto("BAYÓVAR", c.ANCHO / 2 + 310, y, 22)
         self.texto("Tu camino: verde = limpio, rojo = te golpearon", c.ANCHO / 2, y + 36, 22)
 
@@ -1085,7 +1097,7 @@ class Dibujo:
         self.texto("MÚSICA", c.ANCHO / 2, 450, 36)
         for i in range(5):                      # 5 rayitas, una por cada 20 %
             rayita = pygame.Rect(c.ANCHO / 2 - 150 + i * 62, 480, 52, 30)
-            pygame.draw.rect(self.lienzo, c.VERDE if volumen > i * 0.2 + 0.01 else (70, 65, 80), rayita, border_radius=8)
+            pygame.draw.rect(self.lienzo, c.VERDE if volumen > i * 0.2 + 0.01 else (70, 65, 80), rayita, border_radius=4)
         self.texto("FLECHAS: bajar o subir", c.ANCHO / 2, 545, 28)
 
     def mostrar(self, dt):

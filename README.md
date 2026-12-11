@@ -92,6 +92,13 @@ Los recortes `arte/sprites/cara_alan.png` y `arte/sprites/cara_bayly.png` se com
 licencia que su foto original. El juego es una sátira sobre cómo se propaga un rumor: las frases del
 escritor y del vidente son paráfrasis de lo que dijeron en público.
 
+### Tipografías
+
+- **Bungee** (David Jonathan Ross) para los títulos y carteles: letras de rótulo, cuadradas como los vóxeles.
+- **Atkinson Hyperlegible** (Braille Institute) para diálogos y textos chicos: hecha para leerse de lejos, útil en el proyector.
+
+Las dos tienen licencia SIL Open Font License; los archivos y sus licencias están en `arte/fuentes/`.
+
 ### Música
 
 Durante la carrera suena «Imbéciles (Versión Completa)» de
