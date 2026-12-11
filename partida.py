@@ -80,7 +80,7 @@ class Corredor:
 
 class Partida:
     RELOJES = ("invulnerable", "freno", "recarga", "mareo", "golpe_visible", "aviso_foto", "buffer_salto", "aviso_premio", "galope", "turbo",
-               "patada", "empujon", "sin_patada", "combi", "baile", "baile_alan", "billetes")
+               "patada", "empujon", "sin_patada", "pateando", "combi", "baile", "baile_alan", "billetes")
 
     def __init__(self, dos_jugadores=False, semilla=None):
         self.azar = random.Random(semilla)
@@ -318,6 +318,7 @@ class Partida:
         cono = Cosa("pateado", self.ella.carril)
         cono.z, cono.paso_tigre = self.z_tigre(), True
         cono.rapidez = cono.z / c.LLEGA_PATEADO
+        self.pateando = 0.35                    # se le ve patear el cono
         self.cosas.append(cono)
 
     def _poner_premio(self, libres):
@@ -495,6 +496,7 @@ class Partida:
         if self.levanta_pierna and self.patada <= 0:          # termino el aviso: patea
             self.levanta_pierna = False
             self.sin_patada = c.ENTRE_PATADAS
+            self.pateando = 0.35                # la pierna se ve aunque la esquives
             if mismo_carril and self.ella.salto <= 0:
                 self.empujon, self.freno, self.hitstop = c.EMPUJON, c.FRENO, c.HITSTOP
                 self.eventos.append("patadita")
