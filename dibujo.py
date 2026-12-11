@@ -11,6 +11,7 @@ from pathlib import Path
 import pygame
 
 import config as c
+from dibujo_poderes import AVISOS_PODER, DibujoPoderes
 from historia import ESCENAS, FOTOS, NOMBRES
 
 SPRITES = Path(__file__).parent / "arte" / "sprites"
@@ -23,7 +24,7 @@ BALASTO, DURMIENTE, RIEL, BORDE = (128, 112, 98), (78, 56, 42), (240, 242, 250),
 
 # Alto en pixeles de cada obstaculo en z = 0
 PIXELES_POR_PISO = 150         # alto en pantalla de una caja de alto 1, a escala 1
-ALTO_COSA = {"cono": 135, "carretilla": 120, "barrera": 125, "poste": 360}
+ALTO_COSA = {"cono": 135, "carretilla": 120, "barrera": 125, "poste": 360, "pateado": 115}
 COLOR_NOMBRE = {"TU": c.AZUL, "alan_grita": c.NARANJA, "bayly": (30, 40, 110), "psiquico": (120, 40, 150)}
 
 # color y nombre corto que se ve sobre el potenciador en la via
@@ -42,6 +43,7 @@ AVISOS = {
     "mentira": (c.AZUL, "¡DESMENTIDO! Alan se encoge y se confunde"),
     "quitado": (c.AZUL, "¡Le quitaste el caballo a Alan! Turbo"),
     "caballo": (c.NARANJA, "Alan agarró el caballo: se aleja y ataca más rápido"),
+    **AVISOS_PODER,             # lo que hace cada poder de las cajas sorpresa
 }
 
 # Color del costado y del techo de cada tren
@@ -169,7 +171,7 @@ def cielo():
     return aire, luz
 
 
-class Dibujo:
+class Dibujo(DibujoPoderes):     # los poderes se dibujan en dibujo_poderes.py
     def __init__(self, pantalla):
         self.personaje = "chica"
         self.ver_cajas = False          # F1: muestra las cajas de colision
@@ -426,6 +428,11 @@ class Dibujo:
             return self.premio(cosa.tipo, x, y, e, etiqueta=not conocido)
         if cosa.tipo == "lapiz":
             return self.lapiz(x, y, e)
+        if cosa.tipo == "caja":
+            return self.caja_sorpresa(x, y, e)
+        if cosa.tipo == "pateado":                  # el cono que patea Alan viene girando
+            img = pygame.transform.rotate(self.img.get("cono", ALTO_COSA["pateado"] * e), self.reloj * 500 % 360)
+            return self.lienzo.blit(img, img.get_rect(center=(x, y - 55 * e)))
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 70 * e, y - 12 * e, 140 * e, 24 * e))
         self.sprite(cosa.tipo, x, y + 6 * e, ALTO_COSA[cosa.tipo] * e)
 
@@ -494,10 +501,14 @@ class Dibujo:
     def ella(self, p, x, y):
         figuras = self.quien()
         sube = math.sin(math.pi * (1 - p.ella.salto / c.DURA_SALTO)) * 130 if p.ella.salto > 0 else 0
+        if p.combi > 0:                         # sobre el techo de la combi
+            sube = self.combi(x, y + 8, 1.0)
+        if p.baile > 0:
+            self.notas(x, y - 150, 1.0)
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 45, y - 10, 90, 20))
         if p.invulnerable > 0 and int(self.reloj * 16) % 2:      # parpadeo de invulnerabilidad
             return y - 230 - sube
-        if p.ella.salto > 0:
+        if p.ella.salto > 0 or p.combi > 0:
             nombre, espejo = figuras["salta"], False
         else:
             paso = int(self.reloj * 8) % 2
@@ -507,9 +518,9 @@ class Dibujo:
         ancho = alto = 1.0
         if p.ella.salto > c.DURA_SALTO - 0.12:
             ancho, alto = 0.88, 1.14
-        elif p.ella.salto == 0 and p.ella.descanso > c.ATERRIZAJE - 0.1 > 0:
+        elif p.combi <= 0 and p.ella.salto == 0 and p.ella.descanso > c.ATERRIZAJE - 0.1 > 0:
             ancho, alto = 1.15, 0.86
-        if p.ella.salto == 0:                       # rebote de cada paso
+        if p.ella.salto == 0 and p.combi <= 0:      # rebote de cada paso
             sube += 7 * abs(math.sin(self.reloj * math.pi * 8 / 2))
         img = self.img.get(nombre, 230, espejo)
         if (ancho, alto) != (1.0, 1.0):
@@ -546,6 +557,11 @@ class Dibujo:
         x, pies, e = proyectar(p.tigre.x, p.z_tigre())
         alto = (320 + 60 * p.voces) * e
         sube = math.sin(math.pi * (1 - p.tigre.salto / c.DURA_SALTO)) * 110 * e if p.tigre.salto > 0 else 0
+        if p.galope > 0:                                        # a caballo, sea premio o poder
+            sube += self.caballo(x, pies - sube, 1.25 * e)
+        if p.baile_alan > 0:                                    # menea de lado a lado
+            x += 28 * e * math.sin(self.reloj * 9)
+            self.notas(x, pies - alto * 0.6, 1.5 * e)
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 50 * e, pies - 10 * e, 100 * e, 20 * e))
         if p.mareo > 0:
             x += 10 * math.sin(self.reloj * 22)
@@ -556,8 +572,10 @@ class Dibujo:
                 x += (-3, 3)[int(self.reloj * 24) % 2]
         elif p.golpe_visible > 0 or p.carga > 0:
             nombre, alto = "alan_lanza", alto * 1.05
-        elif p.tigre.salto > 0:
+        elif p.tigre.salto > 0 or p.galope > 0:
             nombre = "alan_salta"
+        elif p.baile_alan > 0:
+            nombre = ("alan_grita", "alan_corre")[int(self.reloj * 5) % 2]
         else:
             nombre = ("alan_corre", "alan_corre2")[int(self.reloj * 8) % 2]
         arriba = self.sprite(nombre, x, pies - sube, alto)
@@ -616,7 +634,12 @@ class Dibujo:
                 self.etiqueta("¡TANQUE!", x, rect.top - 22, c.NARANJA)
 
     def carril_en_peligro(self, p):
-        """Pinta de naranja el carril por donde viene el tanque."""
+        """Pinta de naranja el carril por donde viene el tanque o el cono que patea Alan."""
+        for cono in (x for x in p.cosas if x.tipo == "pateado" and x.z > 0):
+            capa = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
+            puntos = [proyectar(cono.carril + a, z)[:2] for a, z in ((-0.5, cono.z), (0.5, cono.z), (0.5, -2), (-0.5, -2))]
+            pygame.draw.polygon(capa, (*c.NARANJA, 150), puntos)
+            self.lienzo.blit(capa, (0, 0))
         if p.carga <= 0 and p.golpe_visible <= 0:
             return
         capa = pygame.Surface((c.ANCHO, c.ALTO), pygame.SRCALPHA)
@@ -648,6 +671,7 @@ class Dibujo:
         for cosa in (x for x in adelante if x.z <= zt):
             self.cosa(cosa)
         self.tanques(p)
+        self.llantas(p, proyectar)
         x, y, _ = proyectar(p.ella.x, 0)
         self.pos_ella = (x, y - 110)
         if p.estado == "entrando":
@@ -662,8 +686,13 @@ class Dibujo:
             if negro > 0:
                 self.velo((0, 0, 0), int(255 * negro))
             return
-        if p.t < 6 or p.dos_jugadores:         # al inicio, para que sepas cual eres
+        if self.hay_que_saltar(p):                              # el cono queda tapado por tu personaje
+            self.etiqueta("¡SALTA!", x, arriba - 15, c.NARANJA)
+        elif p.t < 6 or p.dos_jugadores:       # al inicio, para que sepas cual eres
             self.etiqueta("J1 TÚ" if p.dos_jugadores else "TÚ", x, arriba - 15, c.AZUL)
+        self.lluvia_billetes(p)
+        self.marcador_poderes(p)
+        self.onda_gaaa(p, x, arriba)
         self.lineas_de_velocidad(p)
         self.mover_particulas(dt)
         self.mover_ondas()
@@ -743,7 +772,9 @@ class Dibujo:
         pygame.draw.circle(self.lienzo, c.BLANCO, (lleno.right - 13, barra.centery), 15, 3)
         # Estado de Alan
         self.panel(pygame.Rect(c.ANCHO - 316, 14, 300, 70))
-        if p.galope > 0:
+        if p.baile_alan > 0:
+            estado, color = "¡BAILANDO!", c.AZUL
+        elif p.galope > 0:
             estado, color = "¡A CABALLO!", c.NARANJA
         elif p.mareo > c.MAREO:
             estado, color = "¡CONFUNDIDO!", c.AZUL

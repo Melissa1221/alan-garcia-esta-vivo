@@ -28,10 +28,13 @@ LETREROS = {
     "caballo": (None, "¡A CABALLO!", c.NARANJA),
     "susto": ("¡SALIÓ MOVIDA! Espera que se calle", "¡MOVIDA!", c.NARANJA),
     "tren": ("¡VIENE EL TREN! Cámbiate de carril", None, c.AMARILLO),
+    "llanta_acierta": ("¡LLANTAZO A ALAN!", "¡LLANTAZO!", c.AZUL),
 }
 CHISPAS = {"corazon": c.ROJO, "escudo": c.AZUL, "mentira": c.AZUL, "quitado": c.NARANJA,
-           "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA, "patadita": c.ROJO}
-TEMBLOR = {"patadita": 12, "choque": 14, "zarpazo": 20, "tigre_choque": 8, "voz": 12, "rugido": 16, "mirada": 10, "susto": 22}
+           "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA, "patadita": c.ROJO,
+           "caja": c.AMARILLO, "atropella": (150, 140, 130), "tu_yape": c.VERDE, "tu_gaaa": c.AMARILLO}
+TEMBLOR = {"tu_gaaa": 22, "atropella": 8, "llanta_acierta": 12, "alan_imbeciles": 12,
+           "patadita": 12, "choque": 14, "zarpazo": 20, "tigre_choque": 8, "voz": 12, "rugido": 16, "mirada": 10, "susto": 22}
 LETRAS_POR_SEGUNDO = 45
 
 
