@@ -29,6 +29,13 @@ LETREROS = {
     "susto": ("¡SALIÓ MOVIDA! Espera que se calle", "¡MOVIDA!", c.NARANJA),
     "tren": ("¡VIENE EL TREN! Cámbiate de carril", None, c.AMARILLO),
     "llanta_acierta": ("¡LLANTAZO A ALAN!", "¡LLANTAZO!", c.AZUL),
+    # Poderes: la primera vez los explica la frase de arriba; despues, su nombre (el GAAA ya lo grita en grande)
+    "tu_combi": (None, "¡LA COMBI!", c.AZUL), "tu_llanta": (None, "¡LLANTA!", c.AZUL),
+    "tu_yape": (None, "¡YAPEO!", c.VERDE), "tu_bebito": (None, "¡BEBITO FIU FIU!", c.AZUL),
+    "tu_novayan": (None, "¡NO VAYAN!", c.AZUL), "alan_caballo": (None, "¡CABALLO VIEJO!", c.NARANJA),
+    "alan_patada": (None, "¡SALTA EL CONO!", c.NARANJA), "alan_imbeciles": (None, "¡IMBÉCILES!", c.NARANJA),
+    "alan_plata": (None, "¡LA PLATA!", c.NARANJA), "alan_reggaeton": (None, "¡FLECHAS AL REVÉS!", c.NARANJA),
+    "alan_tren": (None, "¡TREN A TU CARRIL!", c.NARANJA),
 }
 CHISPAS = {"corazon": c.ROJO, "escudo": c.AZUL, "mentira": c.AZUL, "quitado": c.NARANJA,
            "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA, "patadita": c.ROJO,
@@ -192,6 +199,8 @@ class Juego:
     def reaccionar(self, evento):
         d = self.dibujo
         self.sonidos.tocar(evento)
+        if evento == "caballo":                 # el caballo de la pista tambien trae su cancion
+            self.sonidos.tocar("alan_caballo")
         d.temblor = max(d.temblor, min(10, TEMBLOR.get(evento, 0)))     # tope: en un proyector marea
         if evento in ("victoria", "derrota"):
             self.sonidos.parar_musica()
@@ -213,7 +222,7 @@ class Juego:
         elif evento == "victoria" and (not self.record or self.partida.t < self.record):
             self.record = self.partida.t
             RECORD.write_text(f"{self.record:.2f}")
-        if evento in AVISOS and evento in self.vistos:      # ya lo conoce: no se repite la explicacion
+        if evento in AVISOS and evento in self.vistos and evento != "tu_gaaa":   # el GAAA dibuja sus anillos con ese reloj      # ya lo conoce: no se repite la explicacion
             self.partida.aviso_premio = 0.0
         self.vistos.add(evento)
 
