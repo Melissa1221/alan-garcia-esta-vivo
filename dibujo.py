@@ -430,9 +430,11 @@ class Dibujo(DibujoPoderes):     # los poderes se dibujan en dibujo_poderes.py
             return self.lapiz(x, y, e)
         if cosa.tipo == "caja":
             return self.caja_sorpresa(x, y, e)
-        if cosa.tipo == "pateado":                  # el cono que patea Alan viene girando
+        if cosa.tipo == "pateado":                  # el cono que patea Alan vuela girando y te cae encima
+            vuelo = 1 - cosa.z / (cosa.rapidez * c.LLEGA_PATEADO)       # 0 al patearlo, 1 al llegarte
+            sube = 320 * e * math.sin(math.pi * max(0.0, min(1.0, vuelo)))   # arco: si rodara, tu personaje lo taparia
             img = pygame.transform.rotate(self.img.get("cono", ALTO_COSA["pateado"] * e), self.reloj * 500 % 360)
-            return self.lienzo.blit(img, img.get_rect(center=(x, y - 55 * e)))
+            return self.lienzo.blit(img, img.get_rect(center=(x, y - 55 * e - sube)))
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 70 * e, y - 12 * e, 140 * e, 24 * e))
         self.sprite(cosa.tipo, x, y + 6 * e, ALTO_COSA[cosa.tipo] * e)
 
@@ -565,7 +567,7 @@ class Dibujo(DibujoPoderes):     # los poderes se dibujan en dibujo_poderes.py
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 50 * e, pies - 10 * e, 100 * e, 20 * e))
         if p.mareo > 0:
             x += 10 * math.sin(self.reloj * 22)
-        if p.levanta_pierna or p.empujon > c.EMPUJON - 0.35:     # patadita: aviso y golpe
+        if p.levanta_pierna or p.pateando > 0:                  # patadita o cono pateado: aviso y golpe
             nombre, alto = "alan_patea", alto * 1.2
             sube = 150 * e                                      # brinca: la suela se ve por encima de ti
             if p.levanta_pierna:                                # tiembla mientras carga la pierna
