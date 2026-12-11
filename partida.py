@@ -77,7 +77,8 @@ class Corredor:
 
 
 class Partida:
-    RELOJES = ("invulnerable", "freno", "recarga", "mareo", "golpe_visible", "aviso_foto", "buffer_salto", "aviso_premio", "galope", "turbo")
+    RELOJES = ("invulnerable", "freno", "recarga", "mareo", "golpe_visible", "aviso_foto", "buffer_salto", "aviso_premio", "galope", "turbo",
+               "patada", "empujon", "sin_patada")
 
     def __init__(self, dos_jugadores=False, semilla=None):
         self.azar = random.Random(semilla)
@@ -113,6 +114,7 @@ class Partida:
         self.lanzo_lapices = False
         self.primer_tren = True         # el primero siempre es el tren Tomas
         self.hitstop = 0.0
+        self.levanta_pierna = False     # Alan avisa que va a patear
         self.golpes_por_tramo = [0] * 10   # golpes por decimo del camino, para la pantalla final
         self.ia_espera = 0.0
 
@@ -241,6 +243,7 @@ class Partida:
             self._llegar_a_la_torre()
         if self.estado == "carrera":
             self._lanzarse(dt)
+            self._patadita()
 
     def _aparecer(self):
         if self.t < self.proxima_fila or self.progreso() >= c.SIN_FILAS:
@@ -333,6 +336,7 @@ class Partida:
         lejos = 1 - self.vidas / c.VIDAS
         z = c.Z_ALAN_CERCA + (c.Z_ALAN_LEJOS - c.Z_ALAN_CERCA) * lejos
         z += 6.0 * min(1.0, self.galope) - 4.0 * min(1.0, self.turbo)    # a caballo se aleja; con turbo te acercas
+        z += 5.0 * min(1.0, self.empujon / 0.6)                              # la patadita te manda atras
         return z - 3.0 * min(1.0, self.mareo * 2)
 
     def _avanzar(self, dt):
@@ -449,6 +453,21 @@ class Partida:
         if self.vidas <= 0:
             self._perder("vidas")
         return True
+
+    def _patadita(self):
+        """Alan levanta la pierna (aviso) y, si sigues en su carril, te patea hacia atras."""
+        mismo_carril = self.ella.carril == self.tigre.carril
+        if self.levanta_pierna and self.patada <= 0:          # termino el aviso: patea
+            self.levanta_pierna = False
+            self.sin_patada = c.ENTRE_PATADAS
+            if mismo_carril and self.ella.salto <= 0:
+                self.empujon, self.freno, self.hitstop = c.EMPUJON, c.FRENO, c.HITSTOP
+                self.eventos.append("patadita")
+            return
+        if (not self.levanta_pierna and self.sin_patada <= 0 and self.carga <= 0 and mismo_carril
+                and self.z_tigre() < c.Z_PATADA):
+            self.levanta_pierna, self.patada = True, c.AVISO_PATADA
+            self.eventos.append("amaga")
 
     def _lanzarse(self, dt):
         if self.carga <= 0:

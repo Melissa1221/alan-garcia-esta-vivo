@@ -334,3 +334,24 @@ def test_el_choque_cuenta_donde_se_ve_no_el_carril_al_que_va():
     assert p.ella.toca(cono)
     p.ella.x = 0.9
     assert not p.ella.toca(cono)
+
+
+def test_la_patadita_te_aleja_sin_quitar_vida_y_se_esquiva():
+    p = en_carrera()
+    p.dos_jugadores = True                  # Alan quieto en su carril, sin tanques
+    p.proximo_tren = 999
+    p.ella.carril = p.tigre.carril = 0
+    p.turbo = c.TURBO                       # con turbo te le pegas
+    antes = p.z_tigre()
+    pasar(p, c.AVISO_PATADA + 0.1)
+    assert "amaga" in p.eventos and "patadita" in p.eventos
+    assert p.vidas == c.VIDAS and p.z_tigre() > antes
+    p = en_carrera()
+    p.dos_jugadores = True
+    p.proximo_tren = 999
+    p.ella.carril = p.tigre.carril = 0
+    p.turbo = c.TURBO
+    pasar(p, 0.1)
+    p.mover(1)                              # se cambia de carril cuando levanta la pierna
+    pasar(p, c.AVISO_PATADA)
+    assert "patadita" not in p.eventos

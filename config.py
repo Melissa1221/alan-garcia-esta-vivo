@@ -83,6 +83,11 @@ CARGA_RUGIDO = 0.75            # la lluvia de tanques cae en los 3 carriles
 GALOPE = 5.0                   # Alan a caballo: se aleja y recarga el doble de rapido
 TURBO = 3.0                    # si tu le quitas el caballo: corres mas rapido
 TURBO_VELOCIDAD = 1.25
+# Patadita: si te pegas a Alan en su carril, te patea hacia atras. No quita vida: te aleja y te frena.
+Z_PATADA = 11.0                # mas cerca que esto (con turbo o con Alan mareado) y en su carril
+AVISO_PATADA = 0.45            # levanta la pierna: tiempo para cambiarte de carril
+EMPUJON = 1.2                  # lo que dura el empujon hacia atras
+ENTRE_PATADAS = 4.0
 HITSTOP = 0.07                 # congelado breve al agarrar algo o recibir un golpe
 BUFFER_SALTO = 0.12            # saltar un instante antes de poder igual cuenta
 
