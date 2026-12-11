@@ -54,7 +54,7 @@ TRENES = {
 # Donde va la cara pegada en cada sprite: centro (x, y) y alto, como fraccion del sprite
 CARAS = {
     "alan_corre": (0.5, 0.12, 0.3), "alan_corre2": (0.5, 0.12, 0.3), "alan_salta": (0.45, 0.13, 0.3),
-    "alan_lanza": (0.43, 0.13, 0.28), "alan_grita": (0.51, 0.12, 0.28), "sombra": (0.51, 0.12, 0.28),
+    "alan_lanza": (0.43, 0.13, 0.28), "alan_patea": (0.43, 0.12, 0.26), "alan_grita": (0.51, 0.12, 0.28), "sombra": (0.51, 0.12, 0.28),
     "bayly": (0.42, 0.15, 0.32), "tia": (0.35, 0.16, 0.3), "cobrador": (0.32, 0.13, 0.3), "vecino": (0.55, 0.14, 0.3),
     "castillo": (0.52, 0.16, 0.32),
 }
@@ -524,7 +524,12 @@ class Dibujo:
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 50 * e, pies - 10 * e, 100 * e, 20 * e))
         if p.mareo > 0:
             x += 10 * math.sin(self.reloj * 22)
-        if p.golpe_visible > 0 or p.carga > 0:
+        if p.levanta_pierna or p.empujon > c.EMPUJON - 0.35:     # patadita: aviso y golpe
+            nombre, alto = "alan_patea", alto * 1.2
+            sube = 150 * e                                      # brinca: la suela se ve por encima de ti
+            if p.levanta_pierna:                                # tiembla mientras carga la pierna
+                x += (-3, 3)[int(self.reloj * 24) % 2]
+        elif p.golpe_visible > 0 or p.carga > 0:
             nombre, alto = "alan_lanza", alto * 1.05
         elif p.tigre.salto > 0:
             nombre = "alan_salta"
@@ -536,6 +541,9 @@ class Dibujo:
             for i in range(4):
                 a = self.reloj * 7 + i * math.pi / 2
                 pygame.draw.circle(self.lienzo, c.AMARILLO, (x + 60 * math.cos(a), arriba + 10 + 15 * math.sin(a)), 9)
+        if p.levanta_pierna:
+            self.etiqueta("¡PATADITA! Cámbiate", x, arriba - 30, c.ROJO)
+            return
         nombre = "J2 ¿ALAN?" if p.dos_jugadores else "¿ALAN?"
         self.etiqueta(nombre + (" A CABALLO" if p.galope > 0 else ""), x, arriba - 30, c.NARANJA)
         # Parece Alan, pero nadie lo ha confirmado

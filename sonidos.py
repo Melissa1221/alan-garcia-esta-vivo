@@ -106,6 +106,8 @@ def efectos():
                          (0, tono(90, 55, 0.4, "seno", 0.8))),
         "susto": juntar((0, rugido(0.5, 1.0)), (0, tono(900, 300, 0.25, "cuadrada", 0.25))),
         "letra": tono(900, 700, 0.02, "seno", 0.12),
+        "amaga": tono(300, 700, 0.35, "seno", 0.3),                       # sube: va a patear
+        "patadita": juntar((0, golpe), (0, tono(140, 50, 0.2, "seno", 0.9)), (0.12, tono(500, 250, 0.15, "seno", 0.3))),
         "lapices": juntar(*[(i * 0.06, tono(2400, 1200, 0.05, "seno", 0.25)) for i in range(3)], (0.2, golpe)),
         "tren": bocina,
         "pito": bocina,

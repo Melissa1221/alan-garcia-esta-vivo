@@ -35,6 +35,7 @@ En Windows: `.venv\Scripts\pip` y `.venv\Scripts\python`.
 A Alan lo maneja la computadora: esquiva, salta y tira tanques.
 
 - A mitad de camino aparece Castillo y tira un lápiz gigante por carril: hay que saltar.
+- Si te pegas demasiado a Alan en su carril, levanta la pierna. Cámbiate o salta, o te da una **patadita** que te manda para atrás (no quita vida).
 - **Azul** te ayuda y **naranja** es de Alan. El carril por donde rueda el tanque se pinta de naranja: cámbiate o salta.
 - Los trenes de la Línea 1 vienen de frente por un carril. Cada vida que pierdes, Alan se aleja.
 - Tres chismosos gritan en el camino y cada grito agranda a Alan; el cobrador además llama un tren y el vecino le pasa una lluvia de tanques a los tres carriles.

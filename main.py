@@ -14,6 +14,7 @@ RECORD = Path(__file__).parent / "record.txt"
 
 LETREROS = {
     "zarpazo": ("¡TANQUE! -1 vida", c.NARANJA),
+    "patadita": ("¡PATADITA! Te mandó para atrás", c.ROJO),
     "choque": ("¡CHOQUE! -1 vida", c.ROJO),
     "tigre_choque": ("¡Alan se chocó!", c.AZUL),
     "corazon": ("+1 VIDA", c.ROJO),
@@ -26,8 +27,8 @@ LETREROS = {
     "tren": ("¡VIENE EL TREN! Cámbiate de carril", c.AMARILLO),
 }
 CHISPAS = {"corazon": c.ROJO, "escudo": c.AZUL, "mentira": c.AZUL, "quitado": c.NARANJA,
-           "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA}
-TEMBLOR = {"choque": 14, "zarpazo": 20, "tigre_choque": 8, "voz": 12, "rugido": 16, "mirada": 10, "susto": 22}
+           "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA, "patadita": c.ROJO}
+TEMBLOR = {"patadita": 12, "choque": 14, "zarpazo": 20, "tigre_choque": 8, "voz": 12, "rugido": 16, "mirada": 10, "susto": 22}
 LETRAS_POR_SEGUNDO = 45
 
 
