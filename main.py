@@ -5,26 +5,29 @@ from pathlib import Path
 import pygame
 
 import config as c
-from dibujo import GRITONES, Dibujo
+from dibujo import AVISOS, GRITONES, Dibujo
 from historia import ESCENAS
 from partida import Partida
 from sonidos import Sonidos
 
 RECORD = Path(__file__).parent / "record.txt"
 
+# Letrero de cada evento: la primera vez explica, despues solo una o dos palabras (como en los
+# runners del genero, que enseñan una vez y luego confian en el icono). None = no hay letrero
+# (los potenciadores se explican la primera vez con la frase de arriba, aviso_premio).
 LETREROS = {
-    "zarpazo": ("¡TANQUE! -1 vida", c.NARANJA),
-    "patadita": ("¡PATADITA! Te mandó para atrás", c.ROJO),
-    "choque": ("¡CHOQUE! -1 vida", c.ROJO),
-    "tigre_choque": ("¡Alan se chocó!", c.AZUL),
-    "corazon": ("+1 VIDA", c.ROJO),
-    "escudo": ("¡ESCUDO!", c.AZUL),
-    "escudo_roto": ("¡El escudo te salvó!", c.AZUL),
-    "mentira": ("¡DESMENTIDO! Alan se encoge", c.AZUL),
-    "quitado": ("¡Le quitaste el caballo!", c.AZUL),
-    "caballo": ("¡Alan va a caballo!", c.NARANJA),
-    "susto": ("¡SALIÓ MOVIDA! Espera que se calle", c.NARANJA),
-    "tren": ("¡VIENE EL TREN! Cámbiate de carril", c.AMARILLO),
+    "zarpazo": ("¡TANQUE! -1 vida", "-1", c.NARANJA),
+    "patadita": ("¡PATADITA! Te mandó para atrás", "¡PATADITA!", c.ROJO),
+    "choque": ("¡CHOQUE! -1 vida", "-1", c.ROJO),
+    "tigre_choque": ("¡Alan se chocó!", "¡Se chocó!", c.AZUL),
+    "corazon": (None, "+1", c.ROJO),
+    "escudo": (None, "¡ESCUDO!", c.AZUL),
+    "escudo_roto": ("¡El escudo te salvó!", "¡Salvada!", c.AZUL),
+    "mentira": (None, "¡FALSO!", c.AZUL),
+    "quitado": (None, "¡TURBO!", c.AZUL),
+    "caballo": (None, "¡A CABALLO!", c.NARANJA),
+    "susto": ("¡SALIÓ MOVIDA! Espera que se calle", "¡MOVIDA!", c.NARANJA),
+    "tren": ("¡VIENE EL TREN! Cámbiate de carril", None, c.AMARILLO),
 }
 CHISPAS = {"corazon": c.ROJO, "escudo": c.AZUL, "mentira": c.AZUL, "quitado": c.NARANJA,
            "escudo_roto": c.AZUL, "choque": (150, 140, 130), "zarpazo": c.NARANJA, "patadita": c.ROJO}
@@ -78,6 +81,8 @@ class Juego:
         self.dibujo.particulas.clear()
         self.dibujo.grito = None
         self.t_final = self.proximo_paso = 0.0
+        self.vistos = set()             # eventos que ya pasaron en esta partida
+        self.dibujo.vistos = self.vistos
         self.escena = "partida"
         self.sonidos.empezar_musica()
         self.sonidos.parar_cancion()
@@ -196,10 +201,16 @@ class Juego:
             d.grito = ("castillo", d.reloj)
             self.sonidos.tocar("voz")
         if evento in LETREROS:
-            self.letrero(*LETREROS[evento])
+            primera, despues, color = LETREROS[evento]
+            texto = despues if evento in self.vistos else primera
+            if texto:
+                self.letrero(texto, color)
         elif evento == "victoria" and (not self.record or self.partida.t < self.record):
             self.record = self.partida.t
             RECORD.write_text(f"{self.record:.2f}")
+        if evento in AVISOS and evento in self.vistos:      # ya lo conoce: no se repite la explicacion
+            self.partida.aviso_premio = 0.0
+        self.vistos.add(evento)
 
     def letrero(self, texto, color):
         d = self.dibujo

@@ -158,6 +158,7 @@ class Dibujo:
     def __init__(self, pantalla):
         self.personaje = "chica"
         self.ver_cajas = False          # F1: muestra las cajas de colision
+        self.vistos = set()             # eventos de la partida que ya pasaron (lo llena main.py)
         self.pantalla = pantalla
         self.lienzo = pygame.Surface((c.ANCHO, c.ALTO))
         self.img = Imagenes()
@@ -401,7 +402,8 @@ class Dibujo:
         if cosa.z < -2:
             return
         if cosa.tipo in PREMIO:
-            return self.premio(cosa.tipo, x, y, e)
+            conocido = cosa.tipo in self.vistos or (cosa.tipo == "caballo" and "quitado" in self.vistos)
+            return self.premio(cosa.tipo, x, y, e, etiqueta=not conocido)
         if cosa.tipo == "lapiz":
             return self.lapiz(x, y, e)
         pygame.draw.ellipse(self.lienzo, (90, 85, 80), (x - 70 * e, y - 12 * e, 140 * e, 24 * e))
@@ -542,13 +544,18 @@ class Dibujo:
                 a = self.reloj * 7 + i * math.pi / 2
                 pygame.draw.circle(self.lienzo, c.AMARILLO, (x + 60 * math.cos(a), arriba + 10 + 15 * math.sin(a)), 9)
         if p.levanta_pierna:
-            self.etiqueta("¡PATADITA! Cámbiate", x, arriba - 30, c.ROJO)
+            if "patadita" in self.vistos:           # ya la conoce: solo las flechas
+                self.flecha("izq", x - 90, arriba + 60, c.ROJO)
+                self.flecha("der", x + 90, arriba + 60, c.ROJO)
+            else:
+                self.etiqueta("¡PATADITA! Cámbiate", x, arriba - 30, c.ROJO)
             return
-        nombre = "J2 ¿ALAN?" if p.dos_jugadores else "¿ALAN?"
-        self.etiqueta(nombre + (" A CABALLO" if p.galope > 0 else ""), x, arriba - 30, c.NARANJA)
+        if p.galope > 0:
+            self.etiqueta("A CABALLO", x, arriba - 30, c.NARANJA)
+        if p.t > 6 or self.hay_titular(p):     # "¿ALAN?" solo al inicio: despues la cara basta
+            return
+        self.etiqueta("¿ALAN?", x, arriba - 30, c.NARANJA)
         # Parece Alan, pero nadie lo ha confirmado
-        if self.hay_titular(p):
-            return
         sube = 6 * math.sin(self.reloj * 5)
         if arriba - 85 > 200:
             self.texto("?", x, arriba - 85 + sube, 96, c.AMARILLO)
@@ -581,7 +588,8 @@ class Dibujo:
             if len(borde) > 2:                  # borde blanco para que el tanque negro se vea sobre la via
                 pygame.draw.lines(self.lienzo, c.BLANCO, True, borde, 3)
             self.lienzo.blit(img, rect)
-            if not p.rugiendo and avance > 0.3:     # cuando ya se separo de Alan, para no taparle la cara
+            primero = "zarpazo" not in self.vistos and "fallo" not in self.vistos
+            if primero and not p.rugiendo and avance > 0.3:     # solo el primero, ya separado de Alan
                 self.etiqueta("¡TANQUE!", x, rect.top - 22, c.NARANJA)
 
     def carril_en_peligro(self, p):
@@ -595,7 +603,7 @@ class Dibujo:
             pygame.draw.polygon(capa, (*c.NARANJA, 200 if p.golpe_visible > 0 else 150), puntos)
         self.lienzo.blit(capa, (0, 0))
         if p.rugiendo and p.carga > 0:
-            self.texto("¡LLUVIA DE TANQUES! ¡SALTA!", c.ANCHO / 2, 135, 64, c.NARANJA)
+            self.texto("¡TANQUES! ¡SALTA!", c.ANCHO / 2, 135, 64, c.NARANJA)
 
     def carrera(self, p, dt):
         self.reloj += dt
@@ -636,7 +644,7 @@ class Dibujo:
         self.mover_particulas(dt)
         self.gritando(p)
         self.marcador(p)
-        if p.aviso_premio > 0:
+        if p.aviso_premio > 0 and self.reloj >= self.mensaje_hasta:     # un texto arriba a la vez
             self.aviso_premio(p)
         if p.estado == "intro":
             self.texto("¡ALCANZA A ALAN!", c.ANCHO / 2, 250, 96, c.AMARILLO)
@@ -716,14 +724,21 @@ class Dibujo:
             estado, color = "¡CONFUNDIDO!", c.AZUL
         elif p.mareo > 0:
             estado, color = "¡MAREADO!", c.AMARILLO
-        elif p.puede_atacar():
-            estado, color = ("Q S E: MANOTAZO" if p.dos_jugadores else "LISTO"), c.NARANJA
         else:
-            estado, color = "preparando...", (200, 190, 200)
-            fraccion = 1 - p.recarga / max(p.recarga, p.recarga_total, 0.01)
-            pygame.draw.rect(self.lienzo, c.NARANJA, (c.ANCHO - 300, 70, 268 * fraccion, 8), border_radius=4)
-        self.texto("J2" if p.dos_jugadores else "¿ALAN?", c.ANCHO - (280 if p.dos_jugadores else 262), 45, 28, c.NARANJA)
-        self.texto(estado, c.ANCHO - (150 if p.dos_jugadores else 110), 45, 28, color)
+            estado, color = "", c.NARANJA
+        # Cara de Alan y su barra: llena = esta por tirarte un tanque
+        cara = self.img.get("cara_alan", 52)
+        self.lienzo.blit(cara, cara.get_rect(center=(c.ANCHO - 280, 49)))
+        fraccion = 1.0 if p.puede_atacar() else 1 - p.recarga / max(p.recarga, p.recarga_total, 0.01)
+        barra = pygame.Rect(c.ANCHO - 240, 60 if estado else 40, 210, 18)
+        pygame.draw.rect(self.lienzo, c.VACIO, barra, border_radius=3)
+        lleno = barra.copy()
+        lleno.width = int(barra.width * fraccion)
+        destello = p.puede_atacar() and int(self.reloj * 6) % 2   # llena: parpadea
+        pygame.draw.rect(self.lienzo, c.AMARILLO if destello else c.NARANJA, lleno, border_radius=3)
+        pygame.draw.rect(self.lienzo, c.NEGRO, barra, 2, border_radius=3)
+        if estado:
+            self.texto(estado, barra.centerx, 33, 28, color)
 
     def aviso_premio(self, p):
         """Lo que hace el potenciador recien agarrado, en una frase arriba."""
@@ -765,11 +780,9 @@ class Dibujo:
         pygame.draw.rect(self.lienzo, c.NEGRO, globo, 4, border_radius=4)
         self.texto(frase, globo.centerx, globo.centery, 28, c.NEGRO, borde=False)
         if quien == "castillo":
-            self.texto("¡CASTILLO TE TIRA LÁPICES! ¡SALTA!", c.ANCHO / 2, 135, 48, c.NARANJA)
+            self.texto("¡LÁPICES! ¡SALTA!", c.ANCHO / 2, 135, 48, c.NARANJA)
         elif t < 1.4:
             self.texto(f"¡MÁS GENTE LE CREE! {p.voces}/3", c.ANCHO / 2, 135, 48, c.NARANJA)
-            if p.gritos == 3:
-                self.texto("...y le pasó más tanques", c.ANCHO / 2, 180, 36, c.NARANJA)
 
     def chispas(self, x, y, color, n=18, fuerza=420, tam=8, gravedad=900):
         for _ in range(n):
